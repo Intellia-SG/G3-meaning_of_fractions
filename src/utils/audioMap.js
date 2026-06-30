@@ -5,30 +5,177 @@
 // ============================================================
 
 export const audioMap = {
+  "Lesson 3.1 · Introduction to fractions":
+    "/assets/audio/lesson_31_introduction_to_fractions_0.mp3",
+
+  "Let's explore fractions!":
+    "/assets/audio/lets_explore_fractions_1.mp3",
+
+  "Learn to share fairly, understand numerators and denominators, and discover the secrets of fractions!":
+    "/assets/audio/learn_to_share_fairly_understand_numerators_and_denominators_2.mp3",
+
+  "Long ago, in the enchanted Kingdom of Kake, there lived a generous King who had the most magnificent pizza in all the land. Every evening, he would share this pizza with his 4 loyal royal guards who protected the castle.":
+    "/assets/audio/long_ago_in_the_enchanted_kingdom_of_kake_there_lived_a_gene_3.mp3",
+
+  "Here, guards! I have cut the pizza for you all!":
+    "/assets/audio/here_guards_i_have_cut_the_pizza_for_you_all_4.mp3",
+
+  "But the King had a terrible habit — he cut without thinking! Mike's slice was enormous, Priya's was barely a crumb, and the other guards got something in between. The guards were furious!":
+    "/assets/audio/but_the_king_had_a_terrible_habit_he_cut_without_thinking_mi_5.mp3",
+
+  "Your Majesty, I have discovered the ancient art of FRACTIONS — the only way to share perfectly equally!":
+    "/assets/audio/your_majesty_i_have_discovered_the_ancient_art_of_fractions__6.mp3",
+
+  "A young scholar named Zara had been studying in the royal library for years. She rushed to the throne room with a glowing magical scroll covered in mysterious numbers and symbols.":
+    "/assets/audio/a_young_scholar_named_zara_had_been_studying_in_the_royal_li_7.mp3",
+
+  "The BOTTOM number tells us how many equal pieces to cut. The TOP number tells us how many pieces someone gets!":
+    "/assets/audio/the_bottom_number_tells_us_how_many_equal_pieces_to_cut_the__8.mp3",
+
+  "Zara drew a pizza and showed the King: \"If we have 4 guards, we cut the pizza into 4 EQUAL parts. Each guard gets 1 part. We write this as 1/4 — one out of four.\"":
+    "/assets/audio/zara_drew_a_pizza_and_showed_the_king_if_we_have_4_guards_we_9.mp3",
+
+  "Now I understand! Equal parts — that is the magic of fractions! Every guard gets exactly 1/4 of the pizza!":
+    "/assets/audio/now_i_understand_equal_parts_that_is_the_magic_of_fractions__10.mp3",
+
+  "The King carefully cut the pizza into 4 EQUAL slices. Every guard got exactly the same amount. The kingdom erupted in cheers! From that day forward, fractions brought fairness to the Kingdom of Kake.":
+    "/assets/audio/the_king_carefully_cut_the_pizza_into_4_equal_slices_every_g_11.mp3",
+
+  "A FRACTION is a way to describe equal parts of a whole thing.":
+    "/assets/audio/a_fraction_is_a_way_to_describe_equal_parts_of_a_whole_thing_12.mp3",
+
+  "In 3/4: the bottom 4 equals total equal slices. The top 3 equals slices we take.":
+    "/assets/audio/in_34_the_bottom_4_equals_total_equal_slices_the_top_3_equal_13.mp3",
+
+  "Fractions equal parts of a whole. Fair sharing made magical!":
+    "/assets/audio/fractions_equal_parts_of_a_whole_fair_sharing_made_magical_14.mp3",
+
+  "Something is very wrong in the Kingdom of Kake…":
+    "/assets/audio/something_is_very_wrong_in_the_kingdom_of_kake_15.mp3",
+
+  "The King tried to share a giant pizza with his 4 royal guards — but something went terribly wrong.":
+    "/assets/audio/the_king_tried_to_share_a_giant_pizza_with_his_4_royal_guard_16.mp3",
+
+  "The guards are furious!":
+    "/assets/audio/the_guards_are_furious_17.mp3",
+
+  "Mike got a HUGE slice. Priya got a TINY sliver. Lucas and Aisha got something in between. They're all getting different amounts!":
+    "/assets/audio/mike_got_a_huge_slice_priya_got_a_tiny_sliver_lucas_and_aish_18.mp3",
+
+  "Why is everyone getting different amounts?":
+    "/assets/audio/why_is_everyone_getting_different_amounts_19.mp3",
+
+  "What if we could split ANYTHING perfectly equally?":
+    "/assets/audio/what_if_we_could_split_anything_perfectly_equally_20.mp3",
+
+  "What secret rule could the king use to make sure EVERY guard gets exactly the SAME amount?":
+    "/assets/audio/what_secret_rule_could_the_king_use_to_make_sure_every_guard_21.mp3",
+
+  "This magical rule has a name… and you're about to discover it.":
+    "/assets/audio/this_magical_rule_has_a_name_and_youre_about_to_discover_it_22.mp3",
+
+  "When we split something into equal parts, each part has a special name — a fraction!":
+    "/assets/audio/when_we_split_something_into_equal_parts_each_part_has_a_spe_23.mp3",
+
+  "A fraction tells us how many equal parts we're talking about out of the whole thing.":
+    "/assets/audio/a_fraction_tells_us_how_many_equal_parts_were_talking_about__24.mp3",
+
+  "Let's look at this rectangle split into four equal parts. Each part is called one quarter.":
+    "/assets/audio/lets_look_at_this_rectangle_split_into_four_equal_parts_each_25.mp3",
+
+  "The key word is EQUAL — all the parts must be exactly the same size!":
+    "/assets/audio/the_key_word_is_equal_all_the_parts_must_be_exactly_the_same_26.mp3",
+
+  "Every fraction has two numbers, and I'm going to tell you about them!":
+    "/assets/audio/every_fraction_has_two_numbers_and_im_going_to_tell_you_abou_27.mp3",
+
+  "The number on the BOTTOM is called the denominator. It tells us how many equal parts the whole is split into.":
+    "/assets/audio/the_number_on_the_bottom_is_called_the_denominator_it_tells__28.mp3",
+
+  "The number on the TOP is called the numerator. It tells us how many parts we're counting.":
+    "/assets/audio/the_number_on_the_top_is_called_the_numerator_it_tells_us_ho_29.mp3",
+
+  "So in the fraction 3/4 — the denominator is 4, split into 4 parts, and the numerator is 3, we have 3 of them!":
+    "/assets/audio/so_in_the_fraction_34_the_denominator_is_4_split_into_4_part_30.mp3",
+
+  "Look around — fractions are everywhere! Tap any item to reveal its fraction. A chocolate bar, a glass of juice, a clock…":
+    "/assets/audio/look_around_fractions_are_everywhere_tap_any_item_to_reveal__31.mp3",
+
   "Welcome to the Simulation Lab! Here you will discover how fractions really work by playing with them yourself. Let's explore together!":
-    "/assets/audio/welcome_to_the_simulation_lab_here_you_will_discover_how_fra_0.mp3",
+    "/assets/audio/welcome_to_the_simulation_lab_here_you_will_discover_how_fra_32.mp3",
 
   "Drag the slider to cut the pizza into more pieces. Watch what happens to each slice as you add more!":
-    "/assets/audio/drag_the_slider_to_cut_the_pizza_into_more_pieces_watch_what_1.mp3",
+    "/assets/audio/drag_the_slider_to_cut_the_pizza_into_more_pieces_watch_what_33.mp3",
 
   "More slices means each slice gets smaller! That is the secret of fractions — the bigger the denominator, the smaller each piece.":
-    "/assets/audio/more_slices_means_each_slice_gets_smaller_that_is_the_secret_2.mp3",
+    "/assets/audio/more_slices_means_each_slice_gets_smaller_that_is_the_secret_34.mp3",
 
   "Tap the slices to shade them. Your goal is to show the fraction on screen by shading exactly the right number of pieces!":
-    "/assets/audio/tap_the_slices_to_shade_them_your_goal_is_to_show_the_fracti_3.mp3",
+    "/assets/audio/tap_the_slices_to_shade_them_your_goal_is_to_show_the_fracti_35.mp3",
 
   "You mastered counting fractions! The numerator counts the shaded pieces, and the denominator tells us the total number of equal parts.":
-    "/assets/audio/you_mastered_counting_fractions_the_numerator_counts_the_sha_4.mp3",
+    "/assets/audio/you_mastered_counting_fractions_the_numerator_counts_the_sha_36.mp3",
 
   "Which fraction is bigger? Look at the two pizzas carefully, then tap the one you think shows more!":
-    "/assets/audio/which_fraction_is_bigger_look_at_the_two_pizzas_carefully_th_5.mp3",
+    "/assets/audio/which_fraction_is_bigger_look_at_the_two_pizzas_carefully_th_37.mp3",
 
   "You understand fraction sizes! When the denominator is the same, more pieces means a bigger fraction. When the denominator is different, you have to think about the size of each piece.":
-    "/assets/audio/you_understand_fraction_sizes_when_the_denominator_is_the_sa_6.mp3",
+    "/assets/audio/you_understand_fraction_sizes_when_the_denominator_is_the_sa_38.mp3",
 
   "Press the Build button and watch the fraction come to life, one piece at a time!":
-    "/assets/audio/press_the_build_button_and_watch_the_fraction_come_to_life_o_7.mp3",
+    "/assets/audio/press_the_build_button_and_watch_the_fraction_come_to_life_o_39.mp3",
 
   "Amazing! You can build any fraction! You have now explored The Splitter, The Counter, The Comparer, and The Builder. You are a fraction expert!":
-    "/assets/audio/amazing_you_can_build_any_fraction_you_have_now_explored_the_8.mp3",
+    "/assets/audio/amazing_you_can_build_any_fraction_you_have_now_explored_the_40.mp3",
+
+  "Each world has its own fraction adventures. Complete them all!":
+    "/assets/audio/each_world_has_its_own_fraction_adventures_complete_them_all_41.mp3",
+
+  "You conquered Pizza Palace!":
+    "/assets/audio/you_conquered_pizza_palace_42.mp3",
+
+  "You conquered Fraction Castle!":
+    "/assets/audio/you_conquered_fraction_castle_43.mp3",
+
+  "You conquered Space Station!":
+    "/assets/audio/you_conquered_space_station_44.mp3",
+
+  "You conquered Ocean Adventure!":
+    "/assets/audio/you_conquered_ocean_adventure_45.mp3",
+
+  "You Did It!":
+    "/assets/audio/you_did_it_46.mp3",
+
+  "A fraction describes EQUAL parts of a whole":
+    "/assets/audio/a_fraction_describes_equal_parts_of_a_whole_47.mp3",
+
+  "The DENOMINATOR tells us how many equal parts":
+    "/assets/audio/the_denominator_tells_us_how_many_equal_parts_48.mp3",
+
+  "The NUMERATOR tells us how many parts we have":
+    "/assets/audio/the_numerator_tells_us_how_many_parts_we_have_49.mp3",
+
+  "Fractions are everywhere — food, time, money!":
+    "/assets/audio/fractions_are_everywhere_food_time_money_50.mp3",
+
+  "Bigger denominator equals smaller each piece":
+    "/assets/audio/bigger_denominator_equals_smaller_each_piece_51.mp3",
+
+  "Fraction Finder!":
+    "/assets/audio/fraction_finder_52.mp3",
+
+  "You completed the Fraction Festival!":
+    "/assets/audio/you_completed_the_fraction_festival_53.mp3",
+
+  "Perfect! You're a true Fraction Finder!":
+    "/assets/audio/perfect_youre_a_true_fraction_finder_54.mp3",
+
+  "Great work! You've mastered fractions!":
+    "/assets/audio/great_work_youve_mastered_fractions_55.mp3",
+
+  "Well done! Keep practising to be a Fraction Finder!":
+    "/assets/audio/well_done_keep_practising_to_be_a_fraction_finder_56.mp3",
+
+  "Good try! Fractions take practice — try again!":
+    "/assets/audio/good_try_fractions_take_practice_try_again_57.mp3",
 };
