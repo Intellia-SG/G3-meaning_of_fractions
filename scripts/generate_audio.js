@@ -77,26 +77,83 @@ fs.mkdirSync(AUDIO_DIR, { recursive: true });
 // Never add titles, headings, or labels.
 // ============================================================
 const phrases = [
-  // ── Simulate Phase: Intro ────────────────────────────────
-  { text: "Welcome to the Simulation Lab! Here you will discover how fractions really work by playing with them yourself. Let's explore together!", style: 'statement' },
+  // ── IntroScreen ────────────────────────────────
+  { text: "Lesson 3.1 · Introduction to fractions", style: 'statement' },
+  { text: "Let's explore fractions!", style: 'encouragement' },
+  { text: "Learn to share fairly, understand numerators and denominators, and discover the secrets of fractions!", style: 'statement' },
 
-  // ── Demo 1: The Splitter ─────────────────────────────────
+  // ── StoryPhase ────────────────────────────────
+  { text: "Long ago, in the enchanted Kingdom of Kake, there lived a generous King who had the most magnificent pizza in all the land. Every evening, he would share this pizza with his 4 loyal royal guards who protected the castle.", style: 'statement' },
+  { text: "Here, guards! I have cut the pizza for you all!", style: 'statement' },
+  { text: "But the King had a terrible habit — he cut without thinking! Mike's slice was enormous, Priya's was barely a crumb, and the other guards got something in between. The guards were furious!", style: 'statement' },
+  { text: "Your Majesty, I have discovered the ancient art of FRACTIONS — the only way to share perfectly equally!", style: 'statement' },
+  { text: "A young scholar named Zara had been studying in the royal library for years. She rushed to the throne room with a glowing magical scroll covered in mysterious numbers and symbols.", style: 'statement' },
+  { text: "The BOTTOM number tells us how many equal pieces to cut. The TOP number tells us how many pieces someone gets!", style: 'statement' },
+  { text: "Zara drew a pizza and showed the King: \"If we have 4 guards, we cut the pizza into 4 EQUAL parts. Each guard gets 1 part. We write this as 1/4 — one out of four.\"", style: 'statement' },
+  { text: "Now I understand! Equal parts — that is the magic of fractions! Every guard gets exactly 1/4 of the pizza!", style: 'statement' },
+  { text: "The King carefully cut the pizza into 4 EQUAL slices. Every guard got exactly the same amount. The kingdom erupted in cheers! From that day forward, fractions brought fairness to the Kingdom of Kake.", style: 'statement' },
+  { text: "A FRACTION is a way to describe equal parts of a whole thing.", style: 'statement' },
+  { text: "In 3/4: the bottom 4 equals total equal slices. The top 3 equals slices we take.", style: 'statement' },
+  { text: "Fractions equal parts of a whole. Fair sharing made magical!", style: 'celebration' },
+
+  // ── WonderPhase ────────────────────────────────
+  { text: "Something is very wrong in the Kingdom of Kake…", style: 'statement' },
+  { text: "The King tried to share a giant pizza with his 4 royal guards — but something went terribly wrong.", style: 'statement' },
+  { text: "The guards are furious!", style: 'emphasis' },
+  { text: "Mike got a HUGE slice. Priya got a TINY sliver. Lucas and Aisha got something in between. They're all getting different amounts!", style: 'statement' },
+  { text: "Why is everyone getting different amounts?", style: 'question' },
+  { text: "What if we could split ANYTHING perfectly equally?", style: 'question' },
+  { text: "What secret rule could the king use to make sure EVERY guard gets exactly the SAME amount?", style: 'question' },
+  { text: "This magical rule has a name… and you're about to discover it.", style: 'statement' },
+
+  // ── LearnPhaseA ────────────────────────────────
+  { text: "When we split something into equal parts, each part has a special name — a fraction!", style: 'statement' },
+  { text: "A fraction tells us how many equal parts we're talking about out of the whole thing.", style: 'statement' },
+  { text: "Let's look at this rectangle split into four equal parts. Each part is called one quarter.", style: 'statement' },
+  { text: "The key word is EQUAL — all the parts must be exactly the same size!", style: 'emphasis' },
+
+  // ── LearnPhaseB ────────────────────────────────
+  { text: "Every fraction has two numbers, and I'm going to tell you about them!", style: 'statement' },
+  { text: "The number on the BOTTOM is called the denominator. It tells us how many equal parts the whole is split into.", style: 'statement' },
+  { text: "The number on the TOP is called the numerator. It tells us how many parts we're counting.", style: 'statement' },
+  { text: "So in the fraction 3/4 — the denominator is 4, split into 4 parts, and the numerator is 3, we have 3 of them!", style: 'statement' },
+
+  // ── LearnPhaseC ────────────────────────────────
+  { text: "Look around — fractions are everywhere! Tap any item to reveal its fraction. A chocolate bar, a glass of juice, a clock…", style: 'instruction' },
+
+  // ── SimulatePhase (existing) ───────────────────
+  { text: "Welcome to the Simulation Lab! Here you will discover how fractions really work by playing with them yourself. Let's explore together!", style: 'statement' },
   { text: "Drag the slider to cut the pizza into more pieces. Watch what happens to each slice as you add more!", style: 'instruction' },
   { text: "More slices means each slice gets smaller! That is the secret of fractions — the bigger the denominator, the smaller each piece.", style: 'emphasis' },
-
-  // ── Demo 2: The Counter ──────────────────────────────────
   { text: "Tap the slices to shade them. Your goal is to show the fraction on screen by shading exactly the right number of pieces!", style: 'instruction' },
   { text: "You mastered counting fractions! The numerator counts the shaded pieces, and the denominator tells us the total number of equal parts.", style: 'encouragement' },
-
-  // ── Demo 3: The Comparer ─────────────────────────────────
   { text: "Which fraction is bigger? Look at the two pizzas carefully, then tap the one you think shows more!", style: 'instruction' },
   { text: "You understand fraction sizes! When the denominator is the same, more pieces means a bigger fraction. When the denominator is different, you have to think about the size of each piece.", style: 'emphasis' },
-
-  // ── Demo 4: The Builder ──────────────────────────────────
   { text: "Press the Build button and watch the fraction come to life, one piece at a time!", style: 'instruction' },
-
-  // ── All Demos Complete ────────────────────────────────────
   { text: "Amazing! You can build any fraction! You have now explored The Splitter, The Counter, The Comparer, and The Builder. You are a fraction expert!", style: 'celebration' },
+
+  // ── PlayPhase / PracticePhase (Static only) ────
+  { text: "Each world has its own fraction adventures. Complete them all!", style: 'statement' },
+  { text: "You conquered Pizza Palace!", style: 'celebration' },
+  { text: "You conquered Fraction Castle!", style: 'celebration' },
+  { text: "You conquered Space Station!", style: 'celebration' },
+  { text: "You conquered Ocean Adventure!", style: 'celebration' },
+
+  // ── ReflectPhase ────────────────────────────────
+  { text: "You Did It!", style: 'celebration' },
+  { text: "A fraction describes EQUAL parts of a whole", style: 'statement' },
+  { text: "The DENOMINATOR tells us how many equal parts", style: 'statement' },
+  { text: "The NUMERATOR tells us how many parts we have", style: 'statement' },
+  { text: "Fractions are everywhere — food, time, money!", style: 'statement' },
+  { text: "Bigger denominator equals smaller each piece", style: 'statement' },
+
+  // ── CelebratePhase ──────────────────────────────
+  { text: "Fraction Finder!", style: 'celebration' },
+  { text: "You completed the Fraction Festival!", style: 'celebration' },
+  { text: "Perfect! You're a true Fraction Finder!", style: 'celebration' },
+  { text: "Great work! You've mastered fractions!", style: 'celebration' },
+  { text: "Well done! Keep practising to be a Fraction Finder!", style: 'encouragement' },
+  { text: "Good try! Fractions take practice — try again!", style: 'encouragement' },
 ];
 
 // ── HTTP helper (no external deps needed) ─────────────────────

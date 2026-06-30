@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
-
+import { narrate, stopNarration, say, ask, emphasize } from '../../utils/audio';
 const WONDER_SCENES = [
   {
     id: 0,
@@ -42,15 +42,35 @@ export default function WonderPhase() {
 
   useEffect(() => {
     setAnimPizzas(false);
+    
+    const parts = [];
+    if (scene === 0) {
+      parts.push(say(current.headline));
+      parts.push(say(current.subtext));
+    } else if (scene === 1) {
+      parts.push(emphasize(current.headline));
+      parts.push(say(current.subtext));
+      if (current.hint) parts.push(ask(current.hint));
+    } else if (scene === 2) {
+      parts.push(ask(current.headline));
+      parts.push(ask(current.subtext));
+      if (current.hint) parts.push(say(current.hint));
+    }
+    narrate(parts);
+
+    let t1, t2;
     if (scene === 1) {
-      const t = setTimeout(() => setAnimPizzas(true), 800);
-      return () => clearTimeout(t);
+      t1 = setTimeout(() => setAnimPizzas(true), 800);
     }
     if (isLast) {
-      const t = setTimeout(() => setShowCta(true), 1200);
-      return () => clearTimeout(t);
+      t2 = setTimeout(() => setShowCta(true), 1200);
     }
-  }, [scene, isLast]);
+    return () => {
+      if (t1) clearTimeout(t1);
+      if (t2) clearTimeout(t2);
+      stopNarration();
+    };
+  }, [scene, current, isLast]);
 
   const handleNext = () => {
     if (isLast) advancePhase();

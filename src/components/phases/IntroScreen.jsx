@@ -1,11 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useSessionStore, PHASE_META, PHASE_ORDER } from '../../store/sessionStore';
+import { narrate, stopNarration, say, cheer } from '../../utils/audio';
 
 export default function IntroScreen() {
   const advancePhase = useSessionStore(s => s.advancePhase);
 
   // We skip the first phase (INTRO) for the journey map display
   const JOURNEY_PHASES = PHASE_ORDER.slice(1).map(p => PHASE_META[p]);
+
+  useEffect(() => {
+    narrate([
+      say("Lesson 3.1 · Introduction to fractions"),
+      cheer("Let's explore fractions!"),
+      say("Learn to share fairly, understand numerators and denominators, and discover the secrets of fractions!")
+    ]);
+    return () => stopNarration();
+  }, []);
 
   return (
     <div className="intro-screen">

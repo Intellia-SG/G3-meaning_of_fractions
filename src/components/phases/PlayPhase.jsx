@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
 import ShapeCanvas from '../ui/ShapeCanvas';
 import FractionBar from '../ui/FractionBar';
+import { narrate, stopNarration, say, celebrate } from '../../utils/audio';
 
 /* ── Utilities ── */
 function shuffle(arr) {
@@ -133,6 +134,13 @@ function buildWorldQuestions(worldId, count = 8) {
 
 /* ── World Selector ── */
 function WorldSelector({ onSelect, completed }) {
+  useEffect(() => {
+    if (completed.length === 0) {
+      narrate([say("Each world has its own fraction adventures. Complete them all!")]);
+    }
+    return () => stopNarration();
+  }, [completed]);
+
   return (
     <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
       <div style={{ textAlign: 'center' }}>
@@ -357,6 +365,11 @@ function WorldQuiz({ world, onComplete, onBack }) {
 
 /* ── World Complete screen ── */
 function WorldComplete({ world, score, onNext, onBack, allComplete }) {
+  useEffect(() => {
+    narrate([celebrate(`You conquered ${world.name}!`)]);
+    return () => stopNarration();
+  }, [world.name]);
+
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.85 }}

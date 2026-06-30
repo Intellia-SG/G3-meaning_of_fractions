@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
 import ShapeCanvas from '../ui/ShapeCanvas';
+import { narrate, stopNarration, say, emphasize } from '../../utils/audio';
 
 const steps = [
   {
@@ -29,6 +30,14 @@ const steps = [
 export default function LearnPhaseA() {
   const advancePhase = useSessionStore(state => state.advancePhase);
   const [step, setStep] = useState(0);
+
+  const current = steps[step];
+  
+  React.useEffect(() => {
+    if (step === 3) narrate([emphasize(current.text)]);
+    else narrate([say(current.text)]);
+    return () => stopNarration();
+  }, [current, step]);
 
   const handleNext = () => {
     if (step < steps.length - 1) setStep(step + 1);

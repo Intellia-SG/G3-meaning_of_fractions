@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
 import FractionBar from '../ui/FractionBar';
 import ShapeCanvas from '../ui/ShapeCanvas';
+import { narrate, stopNarration, say } from '../../utils/audio';
 
 const steps = [
   {
@@ -30,6 +31,13 @@ const steps = [
 export default function LearnPhaseB() {
   const advancePhase = useSessionStore(state => state.advancePhase);
   const [step, setStep] = useState(0);
+
+  const current = steps[step];
+
+  React.useEffect(() => {
+    narrate([say(current.text)]);
+    return () => stopNarration();
+  }, [current]);
 
   const handleNext = () => {
     if (step < steps.length - 1) setStep(step + 1);

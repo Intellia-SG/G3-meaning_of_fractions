@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
-
+import { narrate, stopNarration, say, celebrate } from '../../utils/audio';
 const CHAPTERS = [
   {
     id: 1,
@@ -67,11 +67,22 @@ export default function StoryPhase() {
   useEffect(() => {
     setImgLoaded(false);
     setShowFact(false);
+    
+    const parts = [];
+    if (current.speech) parts.push(say(current.speech));
+    if (current.narrative) parts.push(say(current.narrative));
+    if (current.fact) parts.push(isLast ? celebrate(current.fact) : say(current.fact));
+    narrate(parts);
+
+    let t;
     if (current.fact) {
-      const t = setTimeout(() => setShowFact(true), 1600);
-      return () => clearTimeout(t);
+      t = setTimeout(() => setShowFact(true), 1600);
     }
-  }, [chapter]);
+    return () => {
+      if (t) clearTimeout(t);
+      stopNarration();
+    };
+  }, [chapter, current, isLast]);
 
   const handleNext = () => {
     if (isLast) advancePhase();

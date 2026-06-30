@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
+import { narrate, stopNarration, say, celebrate } from '../../utils/audio';
 
 /* ── Confetti piece ── */
 const CONFETTI_COLORS = ['#FF7043', '#FFC107', '#7B2FF7', '#4CAF50', '#00BCD4', '#E91E63', '#FF5722', '#FFD54F'];
@@ -101,12 +102,25 @@ export default function ReflectPhase() {
   const [showShare, setShowShare] = useState(false);
 
   useEffect(() => {
+    if (phase === 'score') {
+      narrate([celebrate("You Did It!")]);
+    }
     const t1 = setTimeout(() => setPhase('certificate'), 2800);
-    return () => clearTimeout(t1);
-  }, []);
+    return () => {
+      clearTimeout(t1);
+      stopNarration();
+    };
+  }, [phase]);
 
   const toggleInsight = (id) => {
-    setPickedInsights(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    const isNowSelected = !pickedInsights.includes(id);
+    setPickedInsights(prev => isNowSelected ? [...prev, id] : prev.filter(x => x !== id));
+    if (isNowSelected) {
+      const insight = INSIGHTS.find(i => i.id === id);
+      narrate([say(insight.text.replace('=', 'equals').replace('-', ''))]);
+    } else {
+      stopNarration();
+    }
   };
 
   return (

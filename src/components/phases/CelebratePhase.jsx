@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
+import { narrate, stopNarration, celebrate } from '../../utils/audio';
 
 const CHARACTERS = [
   { name: 'John',  emoji: '🧑‍🎤', color: '#5C6BC0' },
@@ -78,6 +79,24 @@ export default function CelebratePhase() {
     1: "👍 Well done! Keep practising to be a Fraction Finder!",
     0: "💪 Good try! Fractions take practice — try again!",
   };
+
+  const audioStyles = {
+    3: { text: "Perfect! You're a true Fraction Finder!", style: 'celebration' },
+    2: { text: "Great work! You've mastered fractions!", style: 'celebration' },
+    1: { text: "Well done! Keep practising to be a Fraction Finder!", style: 'encouragement' },
+    0: { text: "Good try! Fractions take practice — try again!", style: 'encouragement' },
+  };
+
+  useEffect(() => {
+    const s = Math.min(stars, 3);
+    const audioMsg = audioStyles[s] || audioStyles[0];
+    narrate([
+      celebrate("Fraction Finder!"),
+      celebrate("You completed the Fraction Festival!"),
+      { text: audioMsg.text, style: audioMsg.style }
+    ]);
+    return () => stopNarration();
+  }, [stars]);
 
   return (
     <motion.div

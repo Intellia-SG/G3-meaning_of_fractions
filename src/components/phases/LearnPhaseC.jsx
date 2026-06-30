@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
 import FractionBar from '../ui/FractionBar';
+import { narrate, stopNarration, say, instruct } from '../../utils/audio';
 
 const REAL_WORLD_ITEMS = [
   { emoji: '🍫', label: 'Chocolate Bar', fraction: '1/8', desc: 'broken into 8 equal pieces', n: 1, d: 8 },
@@ -15,6 +16,15 @@ const REAL_WORLD_ITEMS = [
 export default function LearnPhaseC() {
   const advancePhase = useSessionStore(state => state.advancePhase);
   const [selected, setSelected] = useState(null);
+
+  React.useEffect(() => {
+    if (selected === null) {
+      narrate([instruct("Look around — fractions are everywhere! Tap any item to reveal its fraction. A chocolate bar, a glass of juice, a clock…")]);
+    } else {
+      narrate([say(REAL_WORLD_ITEMS[selected].desc)]);
+    }
+    return () => stopNarration();
+  }, [selected]);
 
   return (
     <motion.div
