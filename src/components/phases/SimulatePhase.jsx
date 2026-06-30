@@ -104,16 +104,16 @@ function FractionDisplay({ numerator, denominator, label }) {
 /* ══════════════════════════════════════════════════
    DEMO 1 — The Splitter: control denominator
 ══════════════════════════════════════════════════ */
-function Demo1({ onDone }) {
+function Demo1({ onDone, audioEnabled }) {
   const [denom, setDenom] = useState(1);
   const [explored, setExplored] = useState(new Set([1]));
   const [done, setDone] = useState(false);
 
   // Play instruction audio on mount
   useEffect(() => {
-    narrate(simulateSplitterIntro());
+    if (audioEnabled) narrate(simulateSplitterIntro());
     return () => stopNarration();
-  }, []);
+  }, [audioEnabled]);
 
   const handleSlider = (val) => {
     setDenom(val);
@@ -121,7 +121,7 @@ function Demo1({ onDone }) {
     setExplored(newExplored);
     if (newExplored.size >= 5 && !done) {
       // Play the hint audio when milestone reached
-      narrate(simulateSplitterHint());
+      if (audioEnabled) narrate(simulateSplitterHint());
       setTimeout(() => { setDone(true); setTimeout(onDone, 1000); }, 500);
     }
   };
@@ -182,12 +182,12 @@ function Demo1({ onDone }) {
 /* ══════════════════════════════════════════════════
    DEMO 2 — The Counter: tap parts to shade them
 ══════════════════════════════════════════════════ */
-function Demo2({ onDone }) {
+function Demo2({ onDone, audioEnabled }) {
   // Play counter instruction on mount
   useEffect(() => {
-    narrate(simulateCounterIntro());
+    if (audioEnabled) narrate(simulateCounterIntro());
     return () => stopNarration();
-  }, []);
+  }, [audioEnabled]);
 
   const PUZZLES = [
     { denom: 4, target: 3, label: '¾ of the pizza' },
@@ -231,7 +231,7 @@ function Demo2({ onDone }) {
         setSelected(new Set());
         if (pIdx < PUZZLES.length - 1) setPIdx(p => p + 1);
         else {
-          narrate(simulateCounterMastered());
+          if (audioEnabled) narrate(simulateCounterMastered());
           setDone(true);
           setTimeout(onDone, 1000);
         }
@@ -302,12 +302,12 @@ function Demo2({ onDone }) {
 /* ══════════════════════════════════════════════════
    DEMO 3 — The Comparer: which fraction is bigger?
 ══════════════════════════════════════════════════ */
-function Demo3({ onDone }) {
+function Demo3({ onDone, audioEnabled }) {
   // Play comparer instruction on mount
   useEffect(() => {
-    narrate(simulateComparerIntro());
+    if (audioEnabled) narrate(simulateComparerIntro());
     return () => stopNarration();
-  }, []);
+  }, [audioEnabled]);
 
   const ROUNDS = [
     { a: { n: 1, d: 2 }, b: { n: 1, d: 4 }, answer: 'a', hint: '½ vs ¼ — fewer pieces means each is bigger!' },
@@ -328,7 +328,7 @@ function Demo3({ onDone }) {
       setPicked(null);
       if (round < ROUNDS.length - 1) setRound(r => r + 1);
       else {
-        narrate(simulateComparerInsight());
+        if (audioEnabled) narrate(simulateComparerInsight());
         setDone(true);
         setTimeout(onDone, 1000);
       }
@@ -402,12 +402,12 @@ function Demo3({ onDone }) {
 /* ══════════════════════════════════════════════════
    DEMO 4 — The Builder: animate building a fraction
 ══════════════════════════════════════════════════ */
-function Demo4({ onDone }) {
+function Demo4({ onDone, audioEnabled }) {
   // Play builder instruction on mount
   useEffect(() => {
-    narrate(simulateBuilderIntro());
+    if (audioEnabled) narrate(simulateBuilderIntro());
     return () => stopNarration();
-  }, []);
+  }, [audioEnabled]);
 
   const BUILDS = [
     { n: 1, d: 4, name: 'one-quarter', story: 'Build ¼ — one out of 4 equal parts' },
@@ -519,14 +519,15 @@ const DEMOS = [
 
 export default function SimulatePhase() {
   const advancePhase = useSessionStore(s => s.advancePhase);
+  const audioEnabled = useSessionStore(s => s.audioEnabled);
   const [activeDemo, setActiveDemo] = useState(0);
   const [done, setDone] = useState([false, false, false, false]);
 
   // Play phase intro once on mount
   useEffect(() => {
-    narrate(simulateIntroNarration());
+    if (audioEnabled) narrate(simulateIntroNarration());
     return () => stopNarration();
-  }, []);
+  }, [audioEnabled]);
 
   const handleDemoDone = (i) => {
     const newDone = [...done];
@@ -534,7 +535,7 @@ export default function SimulatePhase() {
     setDone(newDone);
     if (i < DEMOS.length - 1) setTimeout(() => setActiveDemo(i + 1), 1200);
     else {
-      narrate(simulateAllDoneNarration());
+      if (audioEnabled) narrate(simulateAllDoneNarration());
       setTimeout(advancePhase, 3000);
     }
   };
@@ -571,7 +572,7 @@ export default function SimulatePhase() {
             exit={{ opacity: 0, x: -30 }}
             transition={{ duration: 0.3 }}
           >
-            <Component onDone={() => handleDemoDone(activeDemo)} />
+            <Component onDone={() => handleDemoDone(activeDemo)} audioEnabled={audioEnabled} />
           </motion.div>
         </AnimatePresence>
       </div>

@@ -1,6 +1,7 @@
 {
   "name": "meaning_of_fractions",
   "version": "1.0.0",
+  "type": "module",
   "description": "Meaning of Fractions — Grade 3 Math Simulation Module",
   "scripts": {
     "dev": "vite",
