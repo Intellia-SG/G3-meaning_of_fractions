@@ -387,3 +387,38 @@ body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; 
   .reflect-card { padding: 20px; }
   .certificate-card { padding: 24px; }
 }
+
+/* Fraction Bar UI */
+.fraction-container {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text-primary);
+}
+
+.fraction-divider {
+  width: 100%;
+  height: 3px;
+  background-color: rgba(255,255,255,0.7);
+  margin: 2px 0;
+  border-radius: 99px;
+}
+
+.fraction-number {
+  padding: 0 4px;
+}
+
+.fraction-number.numerator {
+  color: var(--color-numerator, #FF7043);
+}
+
+.fraction-number.denominator {
+  color: var(--color-denominator, #64B5F6);
+}
+
+.fraction-number.highlight {
+  color: var(--gold);
+}

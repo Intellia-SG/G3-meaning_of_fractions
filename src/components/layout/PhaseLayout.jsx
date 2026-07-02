@@ -7,7 +7,11 @@ export default function PhaseLayout({ children }) {
   const showJourney = currentPhase !== PHASES.INTRO;
 
   const toggleAudio = useCallback(() => {
-    setAudioEnabled(!audioEnabled);
+    const newState = !audioEnabled;
+    setAudioEnabled(newState);
+    if (!newState) {
+      import('../../utils/audio').then(m => m.stopNarration());
+    }
   }, [audioEnabled, setAudioEnabled]);
 
   const goHome = useCallback(() => {

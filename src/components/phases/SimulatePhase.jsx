@@ -74,25 +74,31 @@ function FractionDisplay({ numerator, denominator, label }) {
     <div style={{ textAlign: 'center' }}>
       {label && <div style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1, fontFamily: 'var(--font-display)' }}>{label}</div>}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, fontFamily: 'var(--font-display)', fontWeight: 800 }}>
-        <motion.div
-          key={numerator}
-          initial={{ scale: 1.4, color: '#FFD54F' }}
-          animate={{ scale: 1, color: '#FF7043' }}
-          transition={{ duration: 0.3 }}
-          style={{ fontSize: 'clamp(3rem, 6vw, 4rem)', lineHeight: 1 }}
-        >
-          {numerator}
-        </motion.div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={numerator}
+            initial={{ scale: 1.4, color: '#FFD54F' }}
+            animate={{ scale: 1, color: '#FF7043' }}
+            exit={{ scale: 0.8, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{ fontSize: 'clamp(3rem, 6vw, 4rem)', lineHeight: 1 }}
+          >
+            {numerator}
+          </motion.div>
+        </AnimatePresence>
         <div style={{ width: 60, height: 4, background: 'rgba(255,255,255,0.7)', borderRadius: 99 }} />
-        <motion.div
-          key={denominator}
-          initial={{ scale: 1.4, color: '#FFD54F' }}
-          animate={{ scale: 1, color: '#64B5F6' }}
-          transition={{ duration: 0.3 }}
-          style={{ fontSize: 'clamp(3rem, 6vw, 4rem)', lineHeight: 1 }}
-        >
-          {denominator}
-        </motion.div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={denominator}
+            initial={{ scale: 1.4, color: '#FFD54F' }}
+            animate={{ scale: 1, color: '#64B5F6' }}
+            exit={{ scale: 0.8, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            style={{ fontSize: 'clamp(3rem, 6vw, 4rem)', lineHeight: 1 }}
+          >
+            {denominator}
+          </motion.div>
+        </AnimatePresence>
       </div>
       <div style={{ marginTop: 8, fontSize: '0.85rem', color: 'rgba(255,255,255,0.6)' }}>
         {numerator} out of {denominator} parts
@@ -371,6 +377,16 @@ function Demo3({ onDone, audioEnabled }) {
             </motion.div>
           );
         })}
+        
+        {/* Equal button */}
+        <motion.div
+          onClick={() => handlePick('equal')}
+          style={{ width: '100%', padding: '16px 20px', borderRadius: 20, border: `2px solid ${picked === 'equal' ? (isCorrect ? 'var(--green)' : 'var(--red)') : 'rgba(255,255,255,0.15)'}`, background: picked === 'equal' ? (isCorrect ? 'rgba(76,175,80,0.12)' : 'rgba(239,83,80,0.1)') : 'rgba(255,255,255,0.05)', cursor: picked ? 'default' : 'pointer', textAlign: 'center', transition: 'all 0.3s' }}
+          whileHover={!picked ? { scale: 1.03, border: '2px solid rgba(255,193,7,0.5)' } : {}}
+          whileTap={!picked ? { scale: 0.97 } : {}}
+        >
+          <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 700, color: 'rgba(255,255,255,0.8)' }}>They are Equal =</div>
+        </motion.div>
       </div>
 
       {picked && (
@@ -536,7 +552,6 @@ export default function SimulatePhase() {
     if (i < DEMOS.length - 1) setTimeout(() => setActiveDemo(i + 1), 1200);
     else {
       if (audioEnabled) narrate(simulateAllDoneNarration());
-      setTimeout(advancePhase, 3000);
     }
   };
 
