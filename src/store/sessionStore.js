@@ -34,7 +34,7 @@ export const useSessionStore = create((set, get) => ({
   completedPhases: [],
 
   // Audio
-  audioEnabled: false,
+  audioEnabled: true,
 
   // Practice / Play state
   questions: [],

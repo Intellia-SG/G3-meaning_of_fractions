@@ -5,6 +5,7 @@
 // ============================================================
 
 import { audioMap } from './audioMap';
+import { useSessionStore } from '../store/sessionStore';
 
 // ── Voice settings per style (from audio_generation_pipeline.md) ──
 const VOICE_SETTINGS = {
@@ -91,6 +92,7 @@ let currentQueue = null;
 let currentAudio = null;
 
 export async function narrate(segments, stopPrevious = true) {
+  if (!useSessionStore.getState().audioEnabled) return;
   if (!segments || segments.length === 0) return;
 
   if (stopPrevious) stopNarration();

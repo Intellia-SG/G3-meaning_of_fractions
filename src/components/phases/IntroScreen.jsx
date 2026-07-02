@@ -9,12 +9,7 @@ export default function IntroScreen() {
   const JOURNEY_PHASES = PHASE_ORDER.slice(1).map(p => PHASE_META[p]);
 
   useEffect(() => {
-    narrate([
-      say("Lesson 3.1 · Introduction to fractions"),
-      cheer("Let's explore fractions!"),
-      say("Learn to share fairly, understand numerators and denominators, and discover the secrets of fractions!")
-    ]);
-    return () => stopNarration();
+    // Intro screen has no narration by default
   }, []);
 
   return (
