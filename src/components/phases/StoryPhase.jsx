@@ -1,230 +1,187 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useSessionStore } from '../../store/sessionStore';
+import { BgSymbols } from '../TopNav';
 import { narrate, stopNarration, say, celebrate } from '../../utils/audio';
-const CHAPTERS = [
+import '../../styles/StoryPhase.css';
+
+const STORY_SLIDES = [
   {
     id: 1,
-    title: 'The Kingdom of Kake',
+    tag: 'Part 1 of 5 • The Kingdom of Kake',
+    title: 'A Feast for the Royal Guards',
     image: '/story_ch1.png',
-    imageAlt: 'The magical pizza kingdom',
-    speaker: { emoji: '📜', name: 'Narrator' },
-    narrative: 'Long ago, in the enchanted Kingdom of Kake, there lived a generous King who had the most magnificent pizza in all the land. Every evening, he would share this pizza with his 4 loyal royal guards who protected the castle.',
-    fact: null,
+    imageAlt: 'The enchanted Kingdom of Kake castle',
+    speakerEmoji: '👑',
+    speakerName: 'Narrator',
+    body: 'Long ago, in the enchanted Kingdom of Kake, there lived a generous King who shared magnificent pizzas, cakes, and fruit baskets every evening with his 4 loyal royal guards: Mike, Priya, Lucas, and Aisha.',
+    quote: 'Sharing 1 whole pizza fairly among 4 guards means everyone needs the SAME size!',
+    bubble: 'The King loved feeding his castle guards — until slicing time arrived!',
   },
   {
     id: 2,
+    tag: 'Part 2 of 5 • Equal vs. Unequal',
     title: 'The Great Pizza Disaster',
     image: '/story_ch2.png',
-    imageAlt: 'The guards arguing about pizza',
-    speaker: { emoji: '👑', name: 'The King' },
-    speech: '"Here, guards! I have cut the pizza for you all!" he announced proudly.',
-    narrative: 'But the King had a terrible habit — he cut without thinking! Mike\'s slice was enormous, Priya\'s was barely a crumb, and the other guards got something in between. The guards were furious!',
-    fact: null,
+    imageAlt: 'The King cutting unequal slices while the guards look upset',
+    speakerEmoji: '😤',
+    speakerName: 'The King',
+    body: "But the King cut without thinking! Mike got an enormous slice, Priya got barely a crumb, and Lucas and Aisha got uneven pieces in between. A messy cut is NOT a fraction because the parts aren't equal!",
+    quote: 'Golden Rule: Every part of a fraction MUST be the exact same size.',
+    bubble: '"Hey! Why did Mike get half the pizza while I got a tiny sliver?" — Priya',
   },
   {
     id: 3,
-    title: 'The Wise Scholar Appears',
+    tag: 'Part 3 of 5 • The Magic Scroll',
+    title: 'Scholar Zara Appears',
     image: '/story_ch3.png',
-    imageAlt: 'The scholar with a magical scroll',
-    speaker: { emoji: '🧙‍♀️', name: 'Scholar Zara' },
-    speech: '"Your Majesty, I have discovered the ancient art of FRACTIONS — the only way to share perfectly equally!"',
-    narrative: 'A young scholar named Zara had been studying in the royal library for years. She rushed to the throne room with a glowing magical scroll covered in mysterious numbers and symbols.',
-    fact: '📚 A FRACTION is a way to describe equal parts of a whole thing.',
+    imageAlt: 'Scholar Zara holding a glowing scroll of fractions in the royal library',
+    speakerEmoji: '🧙‍♀️',
+    speakerName: 'Scholar Zara',
+    body: 'A young scholar named Zara rushed from the royal library with a glowing scroll covered in stacked numbers like 1/2, 1/4, and 3/4. "Your Majesty, Fractions are the secret to fair sharing!"',
+    quote: 'A FRACTION describes equal parts of a whole pizza, cake, ribbon, or group!',
+    bubble: 'You can find fractions in pizzas, chocolate bars, juice jugs, and even fruit baskets!',
   },
   {
     id: 4,
-    title: 'Learning the Fraction Secret',
+    tag: 'Part 4 of 5 • Top & Bottom Numbers',
+    title: 'Numerator & Denominator',
     image: '/story_ch4.png',
-    imageAlt: 'Scholar teaching the children about fractions',
-    speaker: { emoji: '🧙‍♀️', name: 'Scholar Zara' },
-    speech: '"The BOTTOM number tells us how many equal pieces to cut. The TOP number tells us how many pieces someone gets!"',
-    narrative: 'Zara drew a pizza and showed the King: "If we have 4 guards, we cut the pizza into 4 EQUAL parts. Each guard gets 1 part. We write this as 1/4 — one out of four."',
-    fact: '🍕 In ¾: the bottom (4) = total equal slices. The top (3) = slices we take.',
+    imageAlt: 'Scholar Zara explaining 1/4 slices on a glowing scroll to the King',
+    speakerEmoji: '🧙‍♀️',
+    speakerName: 'Scholar Zara',
+    body: 'Zara drew a pizza cut into 4 equal pieces: "The BOTTOM number (Denominator = 4) tells us how many equal slices to cut. The TOP number (Numerator = 3) tells us how many slices we take!"',
+    quote: 'In ¾: Bottom (4) = total equal slices • Top (3) = slices we take',
+    bubble: 'Each guard gets 1/4. Together, 3 guards eat 3/4 of the whole pizza!',
   },
   {
     id: 5,
+    tag: 'Part 5 of 5 • Fair Sharing Magic',
     title: 'The Kingdom Rejoices!',
     image: '/story_ch5.png',
-    imageAlt: 'Everyone celebrating with equal pizza slices',
-    speaker: { emoji: '👑', name: 'The King' },
-    speech: '"Now I understand! Equal parts — that is the magic of fractions! Every guard gets exactly ¼ of the pizza!"',
-    narrative: 'The King carefully cut the pizza into 4 EQUAL slices. Every guard got exactly the same amount. The kingdom erupted in cheers! From that day forward, fractions brought fairness to the Kingdom of Kake.',
-    fact: '🎉 Fractions = equal parts of a whole. Fair sharing made magical!',
+    imageAlt: 'The King and guards celebrating with equal pizza slices',
+    speakerEmoji: '🎉',
+    speakerName: 'The King',
+    body: 'The King carefully cut the pizza into equal slices, and every guard cheered! Now Scholar Zara invites YOU into the Royal Simulation Lab to cut treats, pour juice, and spot fractions across the kingdom!',
+    quote: 'Next Stop: The Simulation Lab — Cut, Build, and Safari!',
+    bubble: 'Step into the Lab to test equal cuts, build fractions, and compare fair shares!',
   },
 ];
 
 export default function StoryPhase() {
-  const advancePhase = useSessionStore(s => s.advancePhase);
-  const [chapter, setChapter] = useState(0);
-  const [imgLoaded, setImgLoaded] = useState(false);
-  const [showFact, setShowFact] = useState(false);
+  const advancePhase = useSessionStore((s) => s.advancePhase);
+  const audioEnabled = useSessionStore((s) => s.audioEnabled);
+  const [slideIdx, setSlideIdx] = useState(0);
 
-  const current = CHAPTERS[chapter];
-  const isLast = chapter === CHAPTERS.length - 1;
-  const progress = ((chapter + 1) / CHAPTERS.length) * 100;
+  const slide = STORY_SLIDES[slideIdx];
+  const isLast = slideIdx === STORY_SLIDES.length - 1;
+  const progressPercent = Math.round(((slideIdx + 1) / STORY_SLIDES.length) * 100);
 
   useEffect(() => {
-    setImgLoaded(false);
-    setShowFact(false);
-    
-    const parts = [];
-    if (current.speech) parts.push(say(current.speech));
-    if (current.narrative) parts.push(say(current.narrative));
-    if (current.fact) parts.push(isLast ? celebrate(current.fact) : say(current.fact));
-    narrate(parts);
-
-    let t;
-    if (current.fact) {
-      t = setTimeout(() => setShowFact(true), 1600);
+    if (audioEnabled) {
+      if (slideIdx === 0) {
+        narrate([say('Long ago, in the enchanted Kingdom of Kake, there lived a generous King who had the most magnificent pizza in all the land. Every evening, he would share this pizza with his 4 loyal royal guards who protected the castle.')]);
+      } else if (slideIdx === 1) {
+        narrate([say("But the King had a terrible habit — he cut without thinking! Mike's slice was enormous, Priya's was barely a crumb, and the other guards got something in between. The guards were furious!")]);
+      } else if (slideIdx === 2) {
+        narrate([
+          say('Your Majesty, I have discovered the ancient art of FRACTIONS — the only way to share perfectly equally!'),
+          say('A FRACTION is a way to describe equal parts of a whole thing.'),
+        ]);
+      } else if (slideIdx === 3) {
+        narrate([
+          say('The BOTTOM number tells us how many equal pieces to cut. The TOP number tells us how many pieces someone gets!'),
+          say('In 3/4: the bottom 4 equals total equal slices. The top 3 equals slices we take.'),
+        ]);
+      } else if (slideIdx === 4) {
+        narrate([
+          say('Now I understand! Equal parts — that is the magic of fractions! Every guard gets exactly 1/4 of the pizza!'),
+          celebrate('Fractions equal parts of a whole. Fair sharing made magical!'),
+        ]);
+      }
     }
-    return () => {
-      if (t) clearTimeout(t);
-      stopNarration();
-    };
-  }, [chapter, current, isLast]);
+    return () => stopNarration();
+  }, [slideIdx, audioEnabled]);
 
-  const handleNext = () => {
-    if (isLast) advancePhase();
-    else setChapter(c => c + 1);
+  const goNext = () => {
+    if (!isLast) setSlideIdx((i) => i + 1);
+    else advancePhase();
+  };
+
+  const goPrev = () => {
+    if (slideIdx > 0) setSlideIdx((i) => i - 1);
   };
 
   return (
-    <div style={{ width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '80px 24px 40px', gap: 24 }}>
+    <div className="story-wrap select-none">
+      <BgSymbols />
 
-      {/* Chapter progress */}
-      <div style={{ width: '100%', maxWidth: 960 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem', color: 'rgba(255,255,255,0.5)', fontFamily: 'var(--font-display)' }}>
-          <span>Chapter {chapter + 1} of {CHAPTERS.length}</span>
-          <span>{Math.round(progress)}% complete</span>
+      <div className="story-container fade-in-up">
+        <div className="story-progress-bar-row">
+          <div className="story-track">
+            <div className="story-fill" style={{ width: `${progressPercent}%` }} />
+          </div>
+          <span className="story-counter-text">
+            Chapter {slideIdx + 1} of {STORY_SLIDES.length}
+          </span>
         </div>
-        <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 99, overflow: 'hidden' }}>
-          <motion.div
-            style={{ height: '100%', background: 'linear-gradient(90deg, var(--purple-light), var(--gold))', borderRadius: 99 }}
-            animate={{ width: `${progress}%` }}
-            transition={{ duration: 0.5 }}
-          />
+
+        <div className="story-main-card" key={slide.id}>
+          <div className="story-image-section">
+            <div className="story-image-container">
+              <img
+                src={slide.image}
+                alt={slide.imageAlt}
+                className="story-full-img"
+              />
+            </div>
+          </div>
+
+          <div className="story-content-section">
+            <div className="story-tag-pill">{slide.tag}</div>
+
+            <h2 className="story-title">{slide.title}</h2>
+
+            <p className="story-text">{slide.body}</p>
+
+            <div className="story-prompt-pill">
+              <span className="prompt-icon">✨</span>
+              <span>{slide.quote}</span>
+            </div>
+
+            <div className="story-character-badge">
+              <div className="character-avatar-circle">{slide.speakerEmoji}</div>
+              <div className="intro-speech-bubble story-bubble-box">
+                {slide.bubble}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="story-footer-nav">
+          <button
+            onClick={goPrev}
+            disabled={slideIdx === 0}
+            className="btn btn-outline btn-sm"
+          >
+            ← Back
+          </button>
+
+          <div className="story-dots-center">
+            {STORY_SLIDES.map((s, i) => (
+              <button
+                key={s.id}
+                onClick={() => setSlideIdx(i)}
+                className={`story-nav-dot ${i === slideIdx ? 'active' : i < slideIdx ? 'done' : ''}`}
+                aria-label={`Go to chapter ${i + 1}: ${s.title}`}
+              />
+            ))}
+          </div>
+
+          <button onClick={goNext} className="btn btn-primary btn-sm">
+            <span>{isLast ? 'Enter Lab 🧪' : 'Next →'}</span>
+          </button>
         </div>
       </div>
-
-      {/* Story card */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={chapter}
-          initial={{ opacity: 0, x: 60 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -60 }}
-          transition={{ duration: 0.4, ease: 'easeInOut' }}
-          style={{ width: '100%', maxWidth: 960, display: 'flex', flexDirection: 'row', background: 'rgba(20,15,60,0.85)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, overflow: 'hidden', boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}
-        >
-          {/* Chapter image */}
-          <div style={{ position: 'relative', width: '45%', flexShrink: 0, minHeight: 460, overflow: 'hidden', background: '#0d0a2e' }}>
-            {!imgLoaded && (
-              <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 12 }}>
-                <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }} style={{ width: 32, height: 32, borderRadius: '50%', border: '3px solid rgba(255,193,7,0.3)', borderTop: '3px solid var(--gold)' }} />
-                <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>Loading illustration…</span>
-              </div>
-            )}
-            <motion.img
-              key={current.image}
-              src={current.image}
-              alt={current.imageAlt}
-              onLoad={() => setImgLoaded(true)}
-              style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: imgLoaded ? 1 : 0, transition: 'opacity 0.5s' }}
-              initial={{ scale: 1.05 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 6, ease: 'linear' }}
-            />
-          </div>
-
-          {/* Content body */}
-          <div style={{ width: '55%', padding: '36px 44px', display: 'flex', flexDirection: 'column', gap: 22, justifyContent: 'center' }}>
-            {/* Chapter title */}
-            <div>
-              <div style={{ display: 'inline-block', padding: '6px 16px', borderRadius: 99, background: 'rgba(255,193,7,0.2)', border: '2px solid rgba(255,193,7,0.4)', fontSize: 'clamp(0.85rem, 2vw, 1rem)', fontWeight: 800, color: 'var(--gold)', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>
-                Chapter {current.id}
-              </div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 5vw, 3rem)', fontWeight: 900, margin: 0, color: '#fff', lineHeight: 1.1 }}>{current.title}</h2>
-            </div>
-
-            {/* Speaker quote */}
-            {current.speech && (
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.3 }}
-                style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}
-              >
-                <div style={{ width: 44, height: 44, borderRadius: '50%', background: 'linear-gradient(135deg, var(--purple-mid), var(--blue-deep))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', flexShrink: 0, boxShadow: '0 4px 16px rgba(0,0,0,0.3)' }}>
-                  {current.speaker.emoji}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 'clamp(0.85rem, 2vw, 1rem)', fontWeight: 800, color: 'var(--gold)', marginBottom: 6, textTransform: 'uppercase', letterSpacing: 1 }}>{current.speaker.name}</div>
-                  <div style={{ background: 'rgba(255,255,255,0.07)', borderRadius: '8px 24px 24px 24px', padding: '16px 20px', border: '2px solid rgba(255,255,255,0.15)', fontStyle: 'italic', color: 'rgba(255,255,255,0.95)', lineHeight: 1.6, fontSize: 'clamp(1.1rem, 3vw, 1.3rem)', fontWeight: 600 }}>
-                    {current.speech}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-
-            {/* Narrative text */}
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-              style={{ color: 'rgba(255,255,255,0.9)', lineHeight: 1.8, fontSize: 'clamp(1.15rem, 3vw, 1.4rem)', margin: 0, fontWeight: 500 }}
-            >
-              {current.narrative}
-            </motion.p>
-
-            {/* Fact reveal */}
-            {current.fact && (
-              <AnimatePresence>
-                {showFact && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.85, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ type: 'spring', stiffness: 200, damping: 16 }}
-                    style={{ background: 'linear-gradient(135deg, rgba(255,193,7,0.15), rgba(255,112,67,0.1))', border: '2px solid rgba(255,193,7,0.4)', borderRadius: 20, padding: '18px 24px', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(1.1rem, 3vw, 1.3rem)', color: 'var(--gold)', lineHeight: 1.5 }}
-                  >
-                    {current.fact}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            )}
-
-            {/* Navigation */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 }}>
-              {/* Chapter dots */}
-              <div style={{ display: 'flex', gap: 8 }}>
-                {CHAPTERS.map((_, i) => (
-                  <div key={i} style={{ width: 8, height: 8, borderRadius: '50%', background: i < chapter ? 'var(--green)' : i === chapter ? 'var(--gold)' : 'rgba(255,255,255,0.2)', transition: 'all 0.3s', boxShadow: i === chapter ? '0 0 8px var(--gold)' : 'none' }} />
-                ))}
-              </div>
-
-              <div style={{ display: 'flex', gap: 10 }}>
-                {chapter > 0 && (
-                  <button
-                    className="btn btn-outline btn-sm"
-                    onClick={() => setChapter(c => c - 1)}
-                  >
-                    ← Back
-                  </button>
-                )}
-                <motion.button
-                  className={`btn btn-lg ${isLast ? 'btn-primary' : ''}`}
-                  style={!isLast ? { background: 'linear-gradient(135deg, var(--purple-mid), var(--blue-deep))', color: '#fff', fontSize: '1.2rem', fontWeight: 800, padding: '12px 28px' } : { fontSize: '1.2rem', fontWeight: 800, padding: '12px 28px' }}
-                  onClick={handleNext}
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  {isLast ? '🧪 Let me try it! →' : 'Next chapter →'}
-                </motion.button>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-      </AnimatePresence>
     </div>
   );
 }

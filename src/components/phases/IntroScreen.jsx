@@ -1,81 +1,149 @@
-import React, { useEffect } from 'react';
-import { useSessionStore, PHASE_META, PHASE_ORDER } from '../../store/sessionStore';
-import { narrate, stopNarration, say, cheer } from '../../utils/audio';
+import React from 'react';
+import { useSessionStore } from '../../store/sessionStore';
+import { BgSymbols } from '../TopNav';
+import '../../styles/IntroScreen.css';
 
 export default function IntroScreen() {
-  const advancePhase = useSessionStore(s => s.advancePhase);
-
-  // We skip the first phase (INTRO) for the journey map display
-  const JOURNEY_PHASES = PHASE_ORDER.slice(1).map(p => PHASE_META[p]);
-
-  useEffect(() => {
-    // Intro screen has no narration by default
-  }, []);
+  const advancePhase = useSessionStore((s) => s.advancePhase);
 
   return (
-    <div className="intro-screen">
-      {/* Curriculum badge */}
-      <div className="intro-badge">
-        ✨  · Grade 3 Maths
+    <div className="intro-wrap select-none fade-in-up">
+      <BgSymbols />
+
+      <div className="intro-top-badge">
+        ✨ Primary Maths · Grade 3
       </div>
 
-      {/* Title */}
       <h1 className="intro-title">
-        <span style={{ color: 'var(--gold)' }}>Meaning of</span>{' '}
-        <span style={{ color: 'var(--coral)' }}>Fractions</span>
+        <span className="text-white">Meaning of </span>
+        <span className="text-orange">Fractions</span>
       </h1>
-      <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', marginTop: 4, fontFamily: 'var(--font-display)' }}>
-        Lesson 3.1 · Introduction to fractions
-      </p>
 
-      {/* Mascot */}
-      <div className="mascot-container">
-        <div className="mascot">🧑‍🍳</div>
-        <div className="speech-bubble">
-          Let's explore fractions! 🍕
+      <div className="intro-mascot-row">
+        <div className="intro-mascot-circle" aria-label="Scholar Zara Mascot">
+          🧙‍♀️
+        </div>
+        <div className="intro-speech-bubble">
+          Ready to bring fair sharing to the Kingdom of Kake? 🍕
         </div>
       </div>
 
-      {/* Description */}
       <p className="intro-desc">
-        Learn to share fairly, understand numerators and denominators, and discover the secrets of fractions!
+        Join <span className="text-yellow">Scholar Zara</span> and the 4 royal guards to master{' '}
+        <span className="text-yellow">equal parts</span>,{' '}
+        <span className="text-yellow">numerators</span>, and{' '}
+        <span className="text-yellow">denominators</span> through real-world kitchen &amp; castle labs!
       </p>
 
-      {/* Journey map */}
-      <div className="intro-journey-map">
-        <h3 className="intro-journey-title">Your Learning Journey</h3>
-        <div className="intro-journey-steps">
-          {JOURNEY_PHASES.map((p, i) => (
-            <div key={i} className="intro-journey-step">
-              <div className="intro-journey-icon">{p.icon}</div>
-              <div className="intro-journey-info">
-                <div className="intro-journey-label">{p.label}</div>
-                <div className="intro-journey-desc">{p.desc}</div>
+      <div className="journey-card">
+        <div className="journey-card-title">YOUR LEARNING JOURNEY</div>
+        <div className="journey-steps-container">
+          <div className="journey-row">
+            <div className="journey-step-item">
+              <div
+                className="journey-icon-circle"
+                style={{ borderColor: 'rgba(192, 132, 252, 0.7)', background: 'rgba(93, 33, 145, 0.45)' }}
+              >
+                🔍
               </div>
-              {i < JOURNEY_PHASES.length - 1 && <div className="intro-journey-arrow">→</div>}
+              <div className="journey-text-col">
+                <span className="journey-item-title">Wonder</span>
+                <span className="journey-item-desc">Spark curiosity</span>
+              </div>
             </div>
-          ))}
+
+            <span className="journey-arrow">→</span>
+
+            <div className="journey-step-item">
+              <div
+                className="journey-icon-circle"
+                style={{ borderColor: 'rgba(251, 146, 60, 0.7)', background: 'rgba(154, 52, 18, 0.45)' }}
+              >
+                📖
+              </div>
+              <div className="journey-text-col">
+                <span className="journey-item-title">Story</span>
+                <span className="journey-item-desc">Hear the tale</span>
+              </div>
+            </div>
+
+            <span className="journey-arrow">→</span>
+
+            <div className="journey-step-item">
+              <div
+                className="journey-icon-circle"
+                style={{ borderColor: 'rgba(56, 189, 248, 0.7)', background: 'rgba(12, 74, 110, 0.45)' }}
+              >
+                🧪
+              </div>
+              <div className="journey-text-col">
+                <span className="journey-item-title">Simulate</span>
+                <span className="journey-item-desc">Explore &amp; build</span>
+              </div>
+            </div>
+
+            <span className="journey-arrow">→</span>
+
+            <div className="journey-step-item">
+              <div
+                className="journey-icon-circle"
+                style={{ borderColor: 'rgba(74, 222, 128, 0.7)', background: 'rgba(20, 83, 45, 0.45)' }}
+              >
+                🎮
+              </div>
+              <div className="journey-text-col">
+                <span className="journey-item-title">Practice</span>
+                <span className="journey-item-desc">Test your skills</span>
+              </div>
+            </div>
+
+            <span className="journey-arrow">→</span>
+
+            <div className="journey-step-item">
+              <div
+                className="journey-icon-circle"
+                style={{ borderColor: 'rgba(129, 140, 248, 0.7)', background: 'rgba(49, 46, 129, 0.45)' }}
+              >
+                📝
+              </div>
+              <div className="journey-text-col">
+                <span className="journey-item-title">Reflect</span>
+                <span className="journey-item-desc">What did you learn?</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* CTA */}
-      <button className="btn btn-primary btn-lg intro-start-btn" onClick={advancePhase} id="start-journey-btn">
-        🚀 Begin Your Journey!
-      </button>
+      <div className="intro-ctas">
+        <button onClick={advancePhase} id="start-journey-btn" className="btn btn-primary intro-cta-main">
+          🚀 Begin Your Journey!
+        </button>
+      </div>
 
-      {/* Feature cards */}
-      <div className="feature-cards">
-        <div className="feature-card">
-          <div className="feature-card-icon">🎯</div>
-          <div className="feature-card-label">Interactive</div>
+      <div className="intro-bottom-cards">
+        <div className="bottom-card">
+          <span className="bottom-card-icon">🍕</span>
+          <div className="bottom-card-text">
+            <span>Equal Parts</span>
+            <span className="bottom-card-sub">Fair sharing</span>
+          </div>
         </div>
-        <div className="feature-card">
-          <div className="feature-card-icon">🍕</div>
-          <div className="feature-card-label">Fractions</div>
+
+        <div className="bottom-card">
+          <span className="bottom-card-icon">🧪</span>
+          <div className="bottom-card-text">
+            <span>3 Sim Labs</span>
+            <span className="bottom-card-sub">9 real-world tasks</span>
+          </div>
         </div>
-        <div className="feature-card">
-          <div className="feature-card-icon">✨</div>
-          <div className="feature-card-label">Badges & XP</div>
+
+        <div className="bottom-card">
+          <span className="bottom-card-icon">🏆</span>
+          <div className="bottom-card-text">
+            <span>6 Game Worlds</span>
+            <span className="bottom-card-sub">Stars &amp; badges</span>
+          </div>
         </div>
       </div>
     </div>
