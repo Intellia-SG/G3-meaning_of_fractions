@@ -1,11 +1,11 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useEffect, useState, useRef } from 'react';
 import { useSessionStore } from '../../store/sessionStore';
+import { BgSymbols } from '../TopNav';
 import ShapeCanvas from '../ui/ShapeCanvas';
 import FractionBar from '../ui/FractionBar';
-import { narrate, stopNarration, say, celebrate } from '../../utils/audio';
+import { narrate, stopNarration, say, celebrate, cheer, instruct } from '../../utils/audio';
+import '../../styles/PlayPhase.css';
 
-/* ── Utilities ── */
 function shuffle(arr) {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -16,459 +16,643 @@ function shuffle(arr) {
 }
 function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-function distractors(n, d) {
-  return [
-    { n: Math.min(n + 1, d - 1), d },
-    { n: Math.max(1, n - 1), d },
-    { n, d: d === 2 ? 4 : 2 },
-  ].filter(x => !(x.n === n && x.d === d) && x.n >= 1 && x.d > x.n).slice(0, 3);
+
+function buildUniqueFractionOpts(n, d) {
+  const correct = `${n}/${d}`;
+  const candidates = [
+    `${d}/${n}`,
+    `${Math.max(1, n - 1)}/${d}`,
+    `${Math.min(d - 1, n + 1)}/${d}`,
+    `${n}/${d + 1}`,
+    `${n}/${Math.max(n + 1, d - 1)}`,
+    `1/${d === 2 ? 4 : 2}`,
+    `3/${d === 4 ? 8 : 4}`,
+    `2/${d === 5 ? 6 : 5}`,
+  ];
+  const set = new Set([correct]);
+  for (const c of candidates) {
+    if (set.size >= 4) break;
+    const [cn, cd] = c.split('/').map(Number);
+    if (cn >= 1 && cd >= 2 && !(cn === n && cd === d)) {
+      set.add(c);
+    }
+  }
+  return shuffle(Array.from(set));
 }
 
-/* ── World Definitions ── */
+function buildUniqueNumberOpts(correctNum, poolNums) {
+  const set = new Set([String(correctNum)]);
+  for (const p of poolNums) {
+    if (set.size >= 4) break;
+    if (p >= 1) set.add(String(p));
+  }
+  let extra = 1;
+  while (set.size < 4) {
+    set.add(String(extra++));
+  }
+  return shuffle(Array.from(set));
+}
+
 const WORLDS = [
-  {
-    id: 'pizza',
-    name: '🍕 Pizza Palace',
-    desc: 'Share food with friends!',
-    bg: 'linear-gradient(135deg, #3d1a00, #1a0a2e)',
-    accent: '#FF7043',
-    icon: '🍕',
-    badge: 'CHEF',
-  },
-  {
-    id: 'castle',
-    name: '🏰 Fraction Castle',
-    desc: 'Identify fractions in shapes!',
-    bg: 'linear-gradient(135deg, #0d2060, #0a0a2e)',
-    accent: '#7B2FF7',
-    icon: '🏰',
-    badge: 'KNIGHT',
-  },
-  {
-    id: 'space',
-    name: '🚀 Space Station',
-    desc: 'Fraction parts & vocabulary!',
-    bg: 'linear-gradient(135deg, #001a3d, #0a0a2e)',
-    accent: '#00BCD4',
-    icon: '🚀',
-    badge: 'ASTRONAUT',
-  },
-  {
-    id: 'ocean',
-    name: '🌊 Ocean Adventure',
-    desc: 'Fractions in real life!',
-    bg: 'linear-gradient(135deg, #002a3a, #0a0a2e)',
-    accent: '#4CAF50',
-    icon: '🌊',
-    badge: 'DIVER',
-  },
+  { id: 'pizza',   name: 'Pizza Palace',      icon: '🍕', range: 'Q1–8',   desc: 'Share pizzas fairly!',   accent: '#fb923c' },
+  { id: 'bakery',  name: 'Royal Bakery',      icon: '🍰', range: 'Q9–16',  desc: 'Cakes & equal shapes!',  accent: '#f472b6' },
+  { id: 'library', name: "Zara's Library",    icon: '📚', range: 'Q17–24', desc: 'Top & bottom numbers!',  accent: '#38bdf8' },
+  { id: 'garden',  name: 'Castle Garden',     icon: '🌹', range: 'Q25–32', desc: 'Fractions in nature!',   accent: '#4ade80' },
+  { id: 'banquet', name: 'Banquet Table',     icon: '🍎', range: 'Q33–40', desc: 'Count real-world sets!', accent: '#facc15' },
+  { id: 'crown',   name: 'Champion Citadel',  icon: '👑', range: 'Q41–48', desc: 'Compare & master all!',  accent: '#c084fc' },
 ];
 
-/* ── Question generators per world ── */
 const DENOMS = [2, 3, 4, 5, 6, 8];
-const FOODS = ['pizza', 'chocolate bar', 'sandwich', 'cake', 'pie', 'cookie'];
-const FRUITS = ['apple', 'orange', 'mango', 'banana', 'strawberry'];
-const NAMES = ['Mike', 'Sarah', 'Aisha', 'Lucas', 'Priya', 'Zara'];
+const NAMES = ['Mike', 'Priya', 'Lucas', 'Aisha', 'Zara', 'John'];
 const SHAPES = ['circle', 'rectangle', 'square'];
-const SEA_CREATURES = ['fish', 'crabs', 'turtles', 'dolphins', 'jellyfish'];
-const SPACE_OBJECTS = ['stars', 'planets', 'rockets', 'asteroids', 'satellites'];
-
-function makeOpts(n, d) {
-  return shuffle([`${n}/${d}`, ...distractors(n, d).map(x => `${x.n}/${x.d}`)]).slice(0, 4);
-}
-
-function buildPizzaQ() {
-  const d = pick(DENOMS), n = rand(1, d - 1);
-  const name = pick(NAMES), food = pick(FOODS);
-  const correct = `${n}/${d}`;
-  const variants = [
-    () => ({ text: `${name} cut a ${food} into ${d} equal pieces and ate ${n}. What fraction did ${name} eat?`, correct, options: makeOpts(n, d), type: 'text' }),
-    () => ({ text: `${d} friends are sharing a ${food} equally. Each person gets how much?`, correct: `1/${d}`, options: makeOpts(1, d), type: 'text' }),
-    () => { const left = d - n; return { text: `${name} had a ${food} cut into ${d} pieces. ${n} were eaten. What fraction is LEFT?`, correct: `${left}/${d}`, options: makeOpts(left, d), type: 'text' }; },
-  ];
-  return pick(variants)();
-}
-
-function buildCastleQ() {
-  const d = pick(DENOMS), n = rand(1, d - 1), shape = pick(SHAPES);
-  const correct = `${n}/${d}`;
-  const variants = [
-    () => ({ text: 'What fraction of this shape is shaded?', correct, options: makeOpts(n, d), type: 'shape', shape, n, d }),
-    () => ({ text: 'Which fraction matches the shaded part?', correct, options: makeOpts(n, d), type: 'shape', shape, n, d }),
-    () => ({ text: 'How many equal parts are shaded? Write the fraction.', correct, options: makeOpts(n, d), type: 'shape', shape, n, d }),
-  ];
-  return pick(variants)();
-}
-
-function buildSpaceQ() {
-  const d = pick(DENOMS), n = rand(1, d - 1);
-  const obj = pick(SPACE_OBJECTS);
-  const correct = `${n}/${d}`;
-  const variants = [
-    () => ({ text: `In the fraction ${n}/${d}, what is the NUMERATOR?`, correct: `${n}`, options: shuffle([`${n}`, `${d}`, `${Math.min(n+1,d)}`, `${Math.max(n-1,1)}`]), type: 'text' }),
-    () => ({ text: `In the fraction ${n}/${d}, what is the DENOMINATOR?`, correct: `${d}`, options: shuffle([`${d}`, `${n}`, `${d+1}`, `${Math.max(d-1,2)}`]), type: 'text' }),
-    () => ({ text: `True or False: A fraction must always have EQUAL parts.`, correct: 'True', options: ['True', 'False'], type: 'text' }),
-    () => ({ text: `An astronaut collected ${d} ${obj}. ${n} were red. What fraction were red?`, correct, options: makeOpts(n, d), type: 'text' }),
-  ];
-  return pick(variants)();
-}
-
-function buildOceanQ() {
-  const d = pick([3,4,5,6,8]), n = rand(1, d - 1);
-  const creature = pick(SEA_CREATURES), fruit = pick(FRUITS);
-  const correct = `${n}/${d}`;
-  const variants = [
-    () => ({ text: `A diver saw ${d} ${creature}. ${n} were swimming near the coral. What fraction is that?`, correct, options: makeOpts(n, d), type: 'text' }),
-    () => ({ text: `${pick(NAMES)} ate ${n} out of ${d} slices of ${fruit}. What fraction is left?`, correct: `${d-n}/${d}`, options: makeOpts(d-n, d), type: 'text' }),
-    () => ({ text: `A fisherman caught ${d} fish. He released ${n} back into the ocean. What fraction did he keep?`, correct: `${d-n}/${d}`, options: makeOpts(d-n, d), type: 'text' }),
-    () => ({ text: `${n} out of ${d} coral reefs are healthy. What fraction is healthy?`, correct, options: makeOpts(n, d), type: 'text' }),
-  ];
-  return pick(variants)();
-}
-
-const Q_BUILDERS = { pizza: buildPizzaQ, castle: buildCastleQ, space: buildSpaceQ, ocean: buildOceanQ };
 
 function buildWorldQuestions(worldId, count = 8) {
-  return Array.from({ length: count }, (_, i) => ({ id: i, ...Q_BUILDERS[worldId]() }));
+  return Array.from({ length: count }, (_, i) => {
+    const d = pick(DENOMS);
+    const n = rand(1, d - 1);
+    const name = pick(NAMES);
+    const shape = pick(SHAPES);
+
+    if (worldId === 'pizza') {
+      const mode = i % 3;
+      if (mode === 0) {
+        return {
+          id: i,
+          type: 'shape',
+          shape: 'circle',
+          n,
+          d,
+          prompt: `${name} cut a pizza into ${d} equal slices and ate ${n}. What fraction did ${name} eat?`,
+          correct: `${n}/${d}`,
+          options: buildUniqueFractionOpts(n, d),
+          explanation: `${n} eaten slices (top) out of ${d} equal slices (bottom) = ${n}/${d}.`,
+        };
+      }
+      if (mode === 1) {
+        return {
+          id: i,
+          type: 'shape',
+          shape: 'circle',
+          n: 1,
+          d,
+          prompt: `${d} royal guards share 1 whole pizza equally. What fraction does EACH guard get?`,
+          correct: `1/${d}`,
+          options: buildUniqueFractionOpts(1, d),
+          explanation: `1 slice out of ${d} equal slices = 1/${d} for each guard!`,
+        };
+      }
+      const left = d - n;
+      return {
+        id: i,
+        type: 'shape',
+        shape: 'circle',
+        n: left,
+        d,
+        prompt: `A pizza had ${d} equal slices. ${n} slices were eaten. Look at the remaining slices — what fraction is LEFT?`,
+        correct: `${left}/${d}`,
+        options: buildUniqueFractionOpts(left, d),
+        explanation: `${d} − ${n} = ${left} slices left out of ${d} equal slices = ${left}/${d}.`,
+      };
+    }
+
+    if (worldId === 'bakery') {
+      if (i % 4 === 3) {
+        const isEqual = i % 2 === 1;
+        return {
+          id: i,
+          type: 'shape',
+          shape: isEqual ? 'rectangle' : 'unequal',
+          n: 0,
+          d: isEqual ? pick([3, 4]) : 4,
+          prompt: 'True or False: This cake is cut into EQUAL fractions.',
+          correct: isEqual ? 'True' : 'False',
+          options: ['True', 'False'],
+          explanation: isEqual
+            ? 'True! Every piece is the exact same size.'
+            : 'False! The pieces are different sizes, so they are NOT equal fractions.',
+        };
+      }
+      return {
+        id: i,
+        type: 'shape',
+        shape,
+        n,
+        d,
+        prompt: 'What fraction of this royal treat is shaded?',
+        correct: `${n}/${d}`,
+        options: buildUniqueFractionOpts(n, d),
+        explanation: `${n} shaded parts (numerator) out of ${d} equal parts (denominator) = ${n}/${d}.`,
+      };
+    }
+
+    if (worldId === 'library') {
+      if (i % 3 === 0) {
+        return {
+          id: i,
+          type: 'text',
+          prompt: `In the fraction ${n}/${d}, which number is the NUMERATOR (parts we take)?`,
+          correct: `${n}`,
+          options: buildUniqueNumberOpts(n, [d, n + 1, n - 1, d + 1, 1, 2]),
+          explanation: `The TOP number (${n}) is the numerator — it counts how many parts we take.`,
+        };
+      }
+      if (i % 3 === 1) {
+        return {
+          id: i,
+          type: 'text',
+          prompt: `In the fraction ${n}/${d}, which number is the DENOMINATOR (total equal parts)?`,
+          correct: `${d}`,
+          options: buildUniqueNumberOpts(d, [n, d + 1, d - 1, n + 2, 4, 6]),
+          explanation: `The BOTTOM number (${d}) is the denominator — it tells the total equal parts.`,
+        };
+      }
+      return {
+        id: i,
+        type: 'image',
+        image: '/assets/images/safari_library_shelf.jpg',
+        prompt: "Look at Zara's bookshelf (2 green books and 4 blue books). What fraction of the 6 books are GREEN?",
+        correct: '2/6',
+        options: buildUniqueFractionOpts(2, 6),
+        explanation: 'There are 2 green books out of 6 total books = 2/6!',
+      };
+    }
+
+    if (worldId === 'garden') {
+      if (i % 2 === 0) {
+        return {
+          id: i,
+          type: 'image',
+          image: '/assets/images/safari_garden_bed.jpg',
+          prompt: 'Look at the castle planter (3 red roses and 3 yellow sunflowers). What fraction of the 6 flowers are RED ROSES?',
+          correct: '3/6',
+          options: buildUniqueFractionOpts(3, 6),
+          explanation: '3 red roses out of 6 total flowers = 3/6!',
+        };
+      }
+      const total = pick([4, 5, 6, 8]);
+      const part = rand(1, total - 1);
+      return {
+        id: i,
+        type: 'shape',
+        shape: 'rectangle',
+        n: part,
+        d: total,
+        prompt: `A garden bed has ${total} equal plots. ${name} planted roses in ${part} of them. What fraction has roses?`,
+        correct: `${part}/${total}`,
+        options: buildUniqueFractionOpts(part, total),
+        explanation: `${part} plots with roses out of ${total} equal plots = ${part}/${total}.`,
+      };
+    }
+
+    if (worldId === 'banquet') {
+      if (i % 2 === 0) {
+        return {
+          id: i,
+          type: 'image',
+          image: '/assets/images/safari_fruit_table.jpg',
+          prompt: 'Look at the banquet table (3 red apples and 2 oranges). What fraction of the fruits are APPLES?',
+          correct: '3/5',
+          options: buildUniqueFractionOpts(3, 5),
+          explanation: '3 red apples out of 5 total fruits = 3/5!',
+        };
+      }
+      return {
+        id: i,
+        type: 'image',
+        image: '/assets/images/safari_bakery_tray.jpg',
+        prompt: 'Look at the bakery tray (5 pink cupcakes and 3 chocolate cupcakes). What fraction are PINK cupcakes?',
+        correct: '5/8',
+        options: buildUniqueFractionOpts(5, 8),
+        explanation: '5 pink cupcakes out of 8 total cupcakes = 5/8!',
+      };
+    }
+
+    // crown world: comparisons & mastery
+    const pairs = [
+      { q: 'Which fraction gives you a BIGGER slice of the same pizza?', a: '1/2', b: '1/4', ans: '1/2', opts: ['1/2', '1/4', 'They are equal', '1/8'], exp: '1/2 is bigger! Fewer cuts mean each slice is larger.' },
+      { q: 'Which fraction is BIGGER: 5/8 or 2/8?', a: '5/8', b: '2/8', ans: '5/8', opts: ['5/8', '2/8', 'They are equal', '1/8'], exp: 'Both have 8 slices — 5 slices is more than 2 slices!' },
+      { q: 'Which fraction is EQUAL to ½ (half of a pizza)?', a: '2/4', b: '1/4', ans: '2/4', opts: ['2/4', '1/4', '3/4', '1/3'], exp: '2 out of 4 equal slices covers half the pizza, just like 1/2!' },
+      { q: 'Which fraction is SMALLER: 1/3 or 1/6?', a: '1/6', b: '1/3', ans: '1/6', opts: ['1/6', '1/3', 'They are equal', '2/3'], exp: '1/6 is smaller because cutting into 6 pieces makes each piece tinier!' },
+    ];
+    const p = pairs[i % pairs.length];
+    return {
+      id: i,
+      type: 'text',
+      prompt: p.q,
+      correct: p.ans,
+      options: shuffle(p.opts),
+      explanation: p.exp,
+    };
+  });
 }
 
-/* ── World Selector ── */
-function WorldSelector({ onSelect, completed }) {
+function WorldSelector({ worldResults, onSelect, onGoReflect, xp }) {
+  const totalStars = worldResults.reduce((a, b) => a + (b || 0), 0);
+  const completedCount = worldResults.filter((r) => r != null && r > 0).length;
+  const allCompleted = completedCount === WORLDS.length;
+
   useEffect(() => {
-    if (completed.length === 0) {
-      narrate([say("Each world has its own fraction adventures. Complete them all!")]);
-    }
+    narrate([say('Each world has its own fraction adventures. Complete them all!')]);
     return () => stopNarration();
-  }, [completed]);
+  }, []);
 
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 32 }}>
-      <div style={{ textAlign: 'center' }}>
-        <motion.h1
-          style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.4rem, 6vw, 3.2rem)', fontWeight: 900, margin: '0 0 12px' }}
-          initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
-        >
-          🗺️ Choose Your World
-        </motion.h1>
-        <motion.p
-          style={{ color: 'rgba(255,255,255,0.9)', fontSize: 'clamp(1.15rem, 3vw, 1.4rem)', fontWeight: 600, margin: 0 }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}
-        >
-          Each world has its own fraction adventures. Complete them all!
-        </motion.p>
-      </div>
+    <div className="play-map-wrap select-none">
+      <BgSymbols />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20, width: '100%', maxWidth: 700 }}>
-        {WORLDS.map((world, i) => {
-          const isDone = completed.includes(world.id);
-          return (
-            <motion.div
-              key={world.id}
-              onClick={() => onSelect(world)}
-              style={{ padding: '28px 24px', borderRadius: 24, background: isDone ? 'rgba(76,175,80,0.1)' : `rgba(20,15,60,0.8)`, backdropFilter: 'blur(16px)', border: `2px solid ${isDone ? 'var(--green)' : `rgba(255,255,255,0.1)`}`, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 12, transition: 'all 0.3s', position: 'relative', overflow: 'hidden' }}
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.12 }}
-              whileHover={{ scale: 1.03, border: `2px solid ${world.accent}`, boxShadow: `0 8px 32px rgba(0,0,0,0.4)` }}
-              whileTap={{ scale: 0.97 }}
-            >
-              {/* Accent glow */}
-              <div style={{ position: 'absolute', top: -40, right: -40, width: 120, height: 120, borderRadius: '50%', background: `radial-gradient(circle, ${world.accent}40 0%, transparent 70%)`, pointerEvents: 'none' }} />
-              
-              {isDone && (
-                <div style={{ position: 'absolute', top: 12, right: 12, width: 28, height: 28, borderRadius: '50%', background: 'var(--green)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.9rem' }}>✓</div>
-              )}
-              <div style={{ fontSize: '2.8rem', lineHeight: 1 }}>{world.icon}</div>
-              <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(1.4rem, 4vw, 1.8rem)', fontWeight: 800, marginBottom: 8 }}>{world.name}</div>
-                <div style={{ fontSize: 'clamp(1rem, 2.5vw, 1.2rem)', color: 'rgba(255,255,255,0.9)', fontWeight: 600 }}>{world.desc}</div>
+      <div className="play-map-card glass-card fade-in-up">
+        <div className="phase-band phase-band--play mb-0" />
+
+        <div className="w-full flex items-center justify-between flex-wrap gap-2 px-1">
+          <div>
+            <h2 className="text-lg sm:text-2xl font-display font-extrabold text-emerald-300 m-0 leading-tight">
+              Kingdom Fraction Worlds
+            </h2>
+            <span className="text-xs sm:text-sm font-bold text-slate-300">
+              6 Real-World Quests · Score 4/8 to Unlock Next World (⭐ {xp} XP)
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="bg-[#10072a] border border-emerald-400/40 rounded-full px-3 sm:px-4 py-1 flex items-center gap-1.5 shadow">
+              <span className="text-amber-400 text-sm sm:text-base">⭐</span>
+              <span className="font-display font-bold text-white text-xs sm:text-sm">
+                {totalStars} / {WORLDS.length * 3}
+              </span>
+            </div>
+
+            {allCompleted && (
+              <button onClick={onGoReflect} className="btn btn-primary btn-sm">
+                Go to Reflect 📝
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full my-auto">
+          {WORLDS.map((w, idx) => {
+            const isUnlocked = idx === 0 || (worldResults[idx - 1] != null && worldResults[idx - 1] > 0);
+            const stars = worldResults[idx];
+
+            return (
+              <div
+                key={w.id}
+                onClick={() => isUnlocked && onSelect(idx)}
+                className={`p-3 sm:p-4 rounded-2xl border-2 flex flex-col items-center justify-between text-center transition-all duration-200 min-h-[128px] ${
+                  isUnlocked
+                    ? 'bg-[#14082c]/95 border-emerald-400/40 hover:border-emerald-300 hover:scale-[1.03] cursor-pointer shadow-lg'
+                    : 'bg-[#100724]/45 border-white/10 opacity-50 cursor-not-allowed'
+                }`}
+              >
+                <div className="w-full flex items-center justify-between text-xs font-extrabold text-slate-300">
+                  <span className="bg-white/10 px-2 py-0.5 rounded">W{idx + 1}</span>
+                  <span className="text-emerald-300 font-mono">{w.range}</span>
+                </div>
+
+                <span className="text-3xl sm:text-4xl my-1 drop-shadow">{isUnlocked ? w.icon : '🔒'}</span>
+
+                <div>
+                  <div className="font-display font-bold text-white text-sm sm:text-base leading-tight">
+                    {w.name}
+                  </div>
+                  <div className="text-xs text-slate-300 font-bold mt-0.5">{w.desc}</div>
+                </div>
+
+                <div className="mt-1">
+                  {isUnlocked ? (
+                    stars != null && stars > 0 ? (
+                      <span className="text-amber-400 text-sm font-black tracking-wider">
+                        {'★'.repeat(stars)}{'☆'.repeat(3 - stars)}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-400 text-xs font-extrabold">Play →</span>
+                    )
+                  ) : (
+                    <span className="text-slate-400 text-xs font-bold">Locked</span>
+                  )}
+                </div>
               </div>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 12px', borderRadius: 99, background: `${world.accent}25`, border: `1px solid ${world.accent}50`, color: world.accent, fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: 1, alignSelf: 'flex-start' }}>
-                {isDone ? '✅ COMPLETED' : `🎯 ${world.badge} CHALLENGE`}
-              </div>
-            </motion.div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
     </div>
   );
 }
 
-/* ── World Quiz ── */
-function WorldQuiz({ world, onComplete, onBack }) {
-  const { initPractice, questions, currentQuestionIndex, submitAnswer, nextQuestion, score, streak } = useSessionStore();
-  const [feedback, setFeedback] = useState(null);
-  const [answered, setAnswered] = useState(false);
-  const [xpPop, setXpPop] = useState(null);
+function WorldQuiz({ worldIndex, onFinish, onBack }) {
+  const world = WORLDS[worldIndex];
+  const { addXp, audioEnabled } = useSessionStore();
+  const [questions, setQuestions] = useState(() => buildWorldQuestions(world.id, 8));
+  const [qIndex, setQIndex] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState(null);
+  const [lives, setLives] = useState(3);
+  const [streak, setStreak] = useState(0);
+  const [bestWorldStreak, setBestWorldStreak] = useState(0);
+  const [correctCount, setCorrectCount] = useState(0);
+  const [worldScore, setWorldScore] = useState(0);
+  const [popupState, setPopupState] = useState(null);
+  const timerRef = useRef(null);
 
   useEffect(() => {
-    initPractice(buildWorldQuestions(world.id, 8));
+    setQuestions(buildWorldQuestions(world.id, 8));
+    setQIndex(0);
+    setSelectedOpt(null);
+    setLives(3);
+    setStreak(0);
+    setBestWorldStreak(0);
+    setCorrectCount(0);
+    setWorldScore(0);
+    setPopupState(null);
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      stopNarration();
+    };
   }, [world.id]);
 
-  const handleSelect = useCallback((opt) => {
-    if (answered || questions.length === 0) return;
-    const q = questions[currentQuestionIndex];
+  const restartQuiz = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    setQuestions(buildWorldQuestions(world.id, 8));
+    setQIndex(0);
+    setSelectedOpt(null);
+    setLives(3);
+    setStreak(0);
+    setBestWorldStreak(0);
+    setCorrectCount(0);
+    setWorldScore(0);
+    setPopupState(null);
+  };
+
+  const q = questions[qIndex];
+  const isGameOver = lives <= 0;
+  const progressPercent = Math.round(((qIndex + 1) / questions.length) * 100);
+
+  const handleOptionClick = (opt) => {
+    if (selectedOpt != null || isGameOver || popupState != null) return;
+    setSelectedOpt(opt);
     const isCorrect = opt === q.correct;
-    setAnswered(true);
-    setFeedback({ correct: isCorrect, chosen: opt, q });
-    submitAnswer({ questionId: q.id, correct: isCorrect });
+
+    let updatedLives = lives;
+    let updatedCorrect = correctCount;
+    let updatedBestStreak = bestWorldStreak;
+    let updatedScore = worldScore;
 
     if (isCorrect) {
-      const pts = 10 + (streak >= 3 ? 5 : 0);
-      setXpPop(`+${pts}`);
-      setTimeout(() => setXpPop(null), 1500);
+      const nextStreak = streak + 1;
+      const pts = 10 + (streak >= 2 ? 5 : 0);
+      updatedCorrect = correctCount + 1;
+      updatedBestStreak = Math.max(bestWorldStreak, nextStreak);
+      updatedScore = worldScore + pts;
+      setCorrectCount(updatedCorrect);
+      setStreak(nextStreak);
+      setBestWorldStreak(updatedBestStreak);
+      setWorldScore(updatedScore);
+      addXp(pts);
+      if (audioEnabled) narrate([cheer('Awesome!')]);
+      setPopupState({ type: 'correct', title: 'Correct! 🎉', text: q.explanation });
+    } else {
+      updatedLives = lives - 1;
+      setLives(updatedLives);
+      setStreak(0);
+      if (audioEnabled) narrate([instruct('Not quite!')]);
+      setPopupState({ type: 'incorrect', title: 'Not quite!', text: q.explanation });
     }
 
-    setTimeout(() => {
-      setFeedback(null);
-      setAnswered(false);
-      nextQuestion();
-    }, 1300);
-  }, [answered, questions, currentQuestionIndex, submitAnswer, nextQuestion, streak]);
-
-  // Detect when nextQuestion ends the game
-  useEffect(() => {
-    if (questions.length > 0 && currentQuestionIndex >= questions.length) {
-      onComplete(score);
-    }
-  }, [currentQuestionIndex, questions.length]);
-
-  if (questions.length === 0) return <div style={{ textAlign: 'center', padding: 40, color: 'rgba(255,255,255,0.5)' }}>⏳ Loading questions…</div>;
-  if (currentQuestionIndex >= questions.length) return null;
-
-  const q = questions[currentQuestionIndex];
-  const progress = (currentQuestionIndex / questions.length) * 100;
+    timerRef.current = setTimeout(() => {
+      setPopupState(null);
+      if (updatedLives > 0) {
+        if (qIndex < questions.length - 1) {
+          setQIndex((i) => i + 1);
+          setSelectedOpt(null);
+        } else {
+          let stars = 0;
+          if (updatedCorrect >= 7) stars = 3;
+          else if (updatedCorrect >= 6) stars = 2;
+          else if (updatedCorrect >= 4) stars = 1;
+          onFinish(worldIndex, stars, updatedScore, updatedBestStreak);
+        }
+      }
+    }, 1150);
+  };
 
   return (
-    <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
-      {/* World header */}
-      <div style={{ width: '100%', maxWidth: 660, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <button onClick={onBack} style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 99, padding: '8px 16px', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}>
-          ← Worlds
-        </button>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.1rem', fontWeight: 700, color: world.accent }}>
-          {world.icon} {world.name.split(' ').slice(1).join(' ')}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{ padding: '6px 14px', borderRadius: 99, background: 'rgba(255,193,7,0.15)', border: '1px solid rgba(255,193,7,0.3)', fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--gold)', fontSize: '0.9rem' }}>
-            ⭐ {score}
-          </div>
-          {streak >= 3 && (
-            <motion.div
-              initial={{ scale: 0 }} animate={{ scale: 1 }}
-              style={{ padding: '6px 12px', borderRadius: 99, background: 'rgba(255,87,34,0.2)', border: '1px solid var(--coral)', fontFamily: 'var(--font-display)', fontWeight: 700, color: 'var(--coral)', fontSize: '0.85rem' }}
-            >
-              🔥 {streak}×
-            </motion.div>
-          )}
-        </div>
-      </div>
+    <div className="play-wrap select-none">
+      <BgSymbols />
 
-      {/* Progress */}
-      <div style={{ width: '100%', maxWidth: 660 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>
-          <span>Question {currentQuestionIndex + 1} of {questions.length}</span>
-          <span>{Math.round(progress)}%</span>
-        </div>
-        <div style={{ height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 99, overflow: 'hidden' }}>
-          <motion.div style={{ height: '100%', background: `linear-gradient(90deg, ${world.accent}, var(--gold))`, borderRadius: 99 }} animate={{ width: `${progress}%` }} transition={{ duration: 0.5 }} />
-        </div>
-      </div>
-
-      {/* XP popup */}
-      <AnimatePresence>
-        {xpPop && (
-          <motion.div
-            style={{ position: 'fixed', top: 120, right: 28, zIndex: 300, padding: '8px 20px', borderRadius: 99, background: `linear-gradient(135deg, ${world.accent}, var(--gold))`, color: '#1a1000', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: '1.1rem', boxShadow: `0 4px 20px ${world.accent}60` }}
-            initial={{ opacity: 0, y: 0, scale: 0.7 }}
-            animate={{ opacity: 1, y: -40, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.2 }}
+      {popupState && !isGameOver && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in-up">
+          <div
+            className={`w-80 sm:w-96 rounded-2xl p-5 shadow-2xl flex flex-col items-center text-center border-2 border-white/20 ${
+              popupState.type === 'correct'
+                ? 'bg-gradient-to-b from-emerald-600 to-green-800 text-white shadow-[0_0_40px_rgba(52,211,153,0.5)]'
+                : 'bg-gradient-to-b from-rose-600 to-red-800 text-white shadow-[0_0_40px_rgba(244,63,94,0.5)]'
+            }`}
           >
-            {xpPop} pts
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <span className="text-5xl mb-2 drop-shadow">
+              {popupState.type === 'correct' ? '🎉' : '🥺'}
+            </span>
+            <h3 className="font-display font-extrabold text-2xl text-white mb-1">{popupState.title}</h3>
+            <p className="font-bold text-sm text-slate-100 leading-relaxed">{popupState.text}</p>
+          </div>
+        </div>
+      )}
 
-      {/* Question card */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={currentQuestionIndex}
-          initial={{ opacity: 0, x: 40 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -40 }}
-          transition={{ duration: 0.35 }}
-          style={{ width: '100%', maxWidth: 660, background: 'rgba(20,15,60,0.85)', backdropFilter: 'blur(20px)', border: `1px solid rgba(255,255,255,0.1)`, borderRadius: 24, padding: '32px 28px', boxShadow: '0 20px 60px rgba(0,0,0,0.4)', display: 'flex', flexDirection: 'column', gap: 24 }}
-        >
-          {/* World accent strip */}
-          <div style={{ height: 4, borderRadius: 99, background: `linear-gradient(90deg, ${world.accent}, transparent)`, marginBottom: -12 }} />
-
-          <p style={{ fontSize: 'clamp(1.3rem, 4vw, 1.6rem)', fontFamily: 'var(--font-display)', fontWeight: 800, lineHeight: 1.5, color: '#fff', margin: 0 }}>
-            {q.text}
-          </p>
-
-          {q.type === 'shape' && (
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <ShapeCanvas shape={q.shape} denominator={q.d} numerator={q.n} size={180} />
-            </div>
-          )}
-
-          {/* Options */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12 }}>
-            {q.options.map((opt, i) => {
-              const isChosen = feedback?.chosen === opt;
-              const isFraction = opt.includes('/');
-              const [on, od] = isFraction ? opt.split('/').map(Number) : [];
-              const showCorrect = feedback && opt === q.correct;
-              const showWrong = feedback && isChosen && !feedback.correct;
-
-              return (
-                <motion.div
-                  key={`${currentQuestionIndex}-${i}`}
-                  onClick={() => handleSelect(opt)}
-                  style={{ padding: '16px 14px', borderRadius: 16, border: `2px solid ${showCorrect ? 'var(--green)' : showWrong ? 'var(--red)' : 'rgba(255,255,255,0.12)'}`, background: showCorrect ? 'rgba(76,175,80,0.15)' : showWrong ? 'rgba(239,83,80,0.12)' : 'rgba(255,255,255,0.05)', cursor: answered ? 'default' : 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: isFraction ? 90 : 60, transition: 'all 0.25s', gap: 6 }}
-                  whileHover={!answered ? { scale: 1.03, border: `2px solid ${world.accent}80` } : {}}
-                  whileTap={!answered ? { scale: 0.97 } : {}}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.07 }}
-                >
-                  {isFraction
-                    ? <FractionBar numerator={on} denominator={od} />
-                    : <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(1.2rem, 3vw, 1.4rem)' }}>{opt}</span>
-                  }
-                </motion.div>
-              );
-            })}
+      <div className="w-full max-w-3xl flex flex-col items-center fade-in-up">
+        <div className="play-top-bar">
+          <div className="play-topic-compact">
+            <button onClick={onBack} className="topic-mini-btn">← Worlds</button>
+            <span className="topic-name">
+              <span>{world.icon}</span> {world.name}
+            </span>
           </div>
 
-          {/* Feedback */}
-          <AnimatePresence>
-            {feedback && (
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                style={{ padding: '14px 20px', borderRadius: 14, background: feedback.correct ? 'rgba(76,175,80,0.15)' : 'rgba(239,83,80,0.15)', border: `2px solid ${feedback.correct ? 'var(--green)' : 'var(--red)'}`, fontFamily: 'var(--font-display)', fontWeight: 700, textAlign: 'center' }}
-              >
-                {feedback.correct
-                  ? `✅ Correct! ${streak >= 3 ? '🔥 Streak bonus!' : 'Well done!'}`
-                  : `❌ The answer is ${q.correct}`}
-              </motion.div>
+          <div className="play-hud-compact">
+            <div className="hud-pill-mini">⭐ {worldScore}</div>
+            <div className="flex items-center gap-1">
+              {[1, 2, 3].map((h) => (
+                <span key={h} className="text-base sm:text-lg">{h <= lives ? '❤️' : '🖤'}</span>
+              ))}
+            </div>
+            <div className="hud-pill-mini">🔥 {streak}x</div>
+            <div className="hud-pill-mini q-num">Q {qIndex + 1}/{questions.length}</div>
+          </div>
+        </div>
+
+        <div className="play-progress-line">
+          <div className="play-progress-fill" style={{ width: `${progressPercent}%` }} />
+        </div>
+
+        {isGameOver ? (
+          <div className="w-full glass-card p-6 flex flex-col items-center justify-center text-center gap-3 fade-in-up my-auto">
+            <span className="text-5xl drop-shadow">🥺</span>
+            <h3 className="font-display font-extrabold text-rose-400 text-2xl">Out of Hearts!</h3>
+            <p className="font-bold text-slate-200 text-sm max-w-md leading-relaxed">
+              Scholar Zara says: "No worries! Fractions take practice. Try this world again!"
+            </p>
+            <div className="flex items-center gap-3 mt-1">
+              <button onClick={restartQuiz} className="btn btn-primary btn-sm">🔁 Retry World</button>
+              <button onClick={onBack} className="btn btn-outline btn-sm">🚪 Back to Worlds</button>
+            </div>
+          </div>
+        ) : (
+          <div className="w-full glass-card p-4 sm:p-5 flex flex-col items-center gap-3 relative mt-2">
+            <div className="bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-display font-extrabold text-xs px-4 py-1 rounded-full shadow absolute -top-3 uppercase tracking-wider">
+              ✦ FRACTION QUEST
+            </div>
+
+            {q.type === 'shape' && q.shape !== 'unequal' && (
+              <div className="mt-1 shrink-0">
+                <ShapeCanvas shape={q.shape} denominator={q.d} numerator={q.n} size={135} />
+              </div>
             )}
-          </AnimatePresence>
-        </motion.div>
-      </AnimatePresence>
+
+            {q.type === 'shape' && q.shape === 'unequal' && (
+              <div className="mt-1 shrink-0">
+                <svg width="180" height="100" viewBox="0 0 180 100">
+                  <rect x="10" y="16" width="160" height="68" rx="8" fill="#1e1b4b" stroke="#fb923c" strokeWidth="3" />
+                  <rect x="10" y="16" width="75" height="68" fill="rgba(251,146,60,0.45)" stroke="#0f0a2a" strokeWidth="2.5" />
+                  <rect x="85" y="16" width="22" height="68" fill="rgba(255,255,255,0.08)" stroke="#0f0a2a" strokeWidth="2.5" />
+                  <rect x="107" y="16" width="43" height="68" fill="rgba(255,255,255,0.08)" stroke="#0f0a2a" strokeWidth="2.5" />
+                  <rect x="150" y="16" width="20" height="68" fill="rgba(255,255,255,0.08)" stroke="#0f0a2a" strokeWidth="2.5" />
+                </svg>
+              </div>
+            )}
+
+            {q.type === 'image' && (
+              <div className="mt-1 w-full max-w-xs rounded-xl overflow-hidden border-2 border-amber-300/40 shadow-lg">
+                <img src={q.image} alt="Question visual" className="w-full h-32 object-cover" />
+              </div>
+            )}
+
+            <p className="font-display font-bold text-white text-base sm:text-lg md:text-xl max-w-2xl text-center leading-snug mt-1">
+              {q.prompt}
+            </p>
+
+            <div className="options-grid mt-1">
+              {q.options.map((opt, idx) => {
+                let optState = '';
+                if (selectedOpt != null) {
+                  if (opt === q.correct) optState = 'correct';
+                  else if (opt === selectedOpt) optState = 'wrong';
+                  else optState = 'disabled';
+                }
+                const isFraction = typeof opt === 'string' && opt.includes('/');
+                const [on, od] = isFraction ? opt.split('/').map(Number) : [];
+
+                return (
+                  <button
+                    key={idx}
+                    disabled={selectedOpt != null}
+                    onClick={() => handleOptionClick(opt)}
+                    className={`option-btn ${optState}`}
+                    style={{ minHeight: isFraction ? 78 : 54 }}
+                  >
+                    {isFraction ? <FractionBar numerator={on} denominator={od} /> : opt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-/* ── World Complete screen ── */
-function WorldComplete({ world, score, onNext, onBack, allComplete }) {
+function WorldComplete({ worldIndex, stars, worldScore, onContinue, onRetry }) {
+  const world = WORLDS[worldIndex];
   useEffect(() => {
     narrate([celebrate(`You conquered ${world.name}!`)]);
     return () => stopNarration();
   }, [world.name]);
 
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.85 }}
-      animate={{ opacity: 1, scale: 1 }}
-      style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24, maxWidth: 500, width: '100%', padding: 32, background: 'rgba(20,15,60,0.9)', backdropFilter: 'blur(20px)', border: `2px solid ${world.accent}50`, borderRadius: 28, boxShadow: `0 20px 60px rgba(0,0,0,0.5)` }}
-    >
-      <motion.div style={{ fontSize: '5rem' }} animate={{ rotate: [0, -10, 10, -5, 5, 0] }} transition={{ duration: 1, delay: 0.3 }}>
-        🏆
-      </motion.div>
-      <div>
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(2.2rem, 5vw, 3rem)', fontWeight: 900, margin: '0 0 12px' }}>{world.icon} World Complete!</h2>
-        <p style={{ color: 'rgba(255,255,255,0.9)', margin: 0, fontSize: 'clamp(1.2rem, 3vw, 1.4rem)', fontWeight: 600 }}>You conquered {world.name}!</p>
+    <div className="play-done-wrap select-none">
+      <BgSymbols />
+      <div className="glass-card p-6 sm:p-8 flex flex-col items-center text-center gap-4 max-w-md w-full fade-in-up">
+        <div className="text-5xl">🏆</div>
+        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-amber-300">
+          {world.icon} {world.name} Complete!
+        </h2>
+        <div className="text-3xl tracking-widest text-amber-400">
+          {'★'.repeat(stars)}{'☆'.repeat(3 - stars)}
+        </div>
+        <div className="bg-white/10 border border-white/15 rounded-2xl px-6 py-3">
+          <div className="text-xs uppercase font-bold text-slate-300">World Score</div>
+          <div className="font-display font-extrabold text-3xl text-emerald-300">⭐ {worldScore}</div>
+        </div>
+        {stars === 0 && (
+          <p className="text-sm font-bold text-rose-300">
+            Score at least 4/8 correct to unlock the next world!
+          </p>
+        )}
+        <div className="flex gap-3 flex-wrap justify-center mt-2">
+          <button onClick={onRetry} className="btn btn-outline btn-sm">🔁 Replay</button>
+          <button onClick={onContinue} className="btn btn-primary btn-sm">
+            {worldIndex === WORLDS.length - 1 && stars > 0 ? 'Go to Reflect 📝' : '🗺️ World Map →'}
+          </button>
+        </div>
       </div>
-      <div style={{ padding: '20px 40px', borderRadius: 20, background: `${world.accent}20`, border: `1px solid ${world.accent}40` }}>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.8rem', color: 'rgba(255,255,255,0.5)', marginBottom: 4, textTransform: 'uppercase', letterSpacing: 2 }}>Score Earned</div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: '3rem', fontWeight: 800, color: world.accent }}>⭐ {score}</div>
-      </div>
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button className="btn btn-outline btn-sm" onClick={onBack}>← Try Another World</button>
-        <motion.button className="btn btn-primary" onClick={onNext} whileHover={{ scale: 1.05 }}>
-          {allComplete ? '🎉 See Results!' : '🗺️ Next World →'}
-        </motion.button>
-      </div>
-    </motion.div>
+    </div>
   );
 }
 
-/* ── Play Phase Main ── */
 export default function PlayPhase() {
-  const advancePhase = useSessionStore(s => s.advancePhase);
-  const [activeWorld, setActiveWorld] = useState(null);
-  const [completedWorlds, setCompletedWorlds] = useState([]);
-  const [worldScore, setWorldScore] = useState(null);
+  const { worldResults, recordWorldResult, advancePhase, xp } = useSessionStore();
   const [view, setView] = useState('selector'); // selector | quiz | complete
+  const [activeWorldIdx, setActiveWorldIdx] = useState(0);
+  const [lastStars, setLastStars] = useState(0);
+  const [lastScore, setLastScore] = useState(0);
 
-  const handleWorldSelect = (world) => {
-    setActiveWorld(world);
+  const handleSelectWorld = (idx) => {
+    setActiveWorldIdx(idx);
     setView('quiz');
   };
 
-  const handleWorldComplete = (score) => {
-    setWorldScore(score);
-    if (!completedWorlds.includes(activeWorld.id)) {
-      setCompletedWorlds(prev => [...prev, activeWorld.id]);
-    }
+  const handleQuizFinish = (idx, stars, score, bestStreak) => {
+    recordWorldResult(idx, stars, score, bestStreak);
+    setLastStars(stars);
+    setLastScore(score);
     setView('complete');
   };
 
-  const handleNext = () => {
-    if (completedWorlds.length >= WORLDS.length) {
+  const handleContinueFromComplete = () => {
+    const allDone = worldResults.every((r) => r != null && r > 0);
+    if (activeWorldIdx === WORLDS.length - 1 && allDone) {
       advancePhase();
     } else {
       setView('selector');
     }
   };
 
+  if (view === 'quiz') {
+    return (
+      <WorldQuiz
+        worldIndex={activeWorldIdx}
+        onFinish={handleQuizFinish}
+        onBack={() => setView('selector')}
+      />
+    );
+  }
+
+  if (view === 'complete') {
+    return (
+      <WorldComplete
+        worldIndex={activeWorldIdx}
+        stars={lastStars}
+        worldScore={lastScore}
+        onContinue={handleContinueFromComplete}
+        onRetry={() => setView('quiz')}
+      />
+    );
+  }
+
   return (
-    <div style={{ width: '100%', minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '80px 24px 40px', gap: 24 }}>
-      <AnimatePresence mode="wait">
-        {view === 'selector' && (
-          <motion.div key="selector" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ width: '100%' }}>
-            <WorldSelector onSelect={handleWorldSelect} completed={completedWorlds} />
-            {completedWorlds.length > 0 && (
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <p style={{ color: 'rgba(255,255,255,0.5)', marginBottom: 12 }}>
-                  {completedWorlds.length}/{WORLDS.length} worlds completed
-                </p>
-                {completedWorlds.length >= WORLDS.length && (
-                  <motion.button className="btn btn-primary btn-lg" onClick={advancePhase} whileHover={{ scale: 1.05 }}>
-                    🎉 See My Results! →
-                  </motion.button>
-                )}
-              </div>
-            )}
-          </motion.div>
-        )}
-
-        {view === 'quiz' && activeWorld && (
-          <motion.div key="quiz" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <WorldQuiz
-              world={activeWorld}
-              onComplete={handleWorldComplete}
-              onBack={() => setView('selector')}
-            />
-          </motion.div>
-        )}
-
-        {view === 'complete' && activeWorld && (
-          <motion.div key="complete" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <WorldComplete
-              world={activeWorld}
-              score={worldScore}
-              onNext={handleNext}
-              onBack={() => setView('selector')}
-              allComplete={completedWorlds.length >= WORLDS.length}
-            />
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
+    <WorldSelector
+      worldResults={worldResults}
+      xp={xp}
+      onSelect={handleSelectWorld}
+      onGoReflect={advancePhase}
+    />
   );
 }
